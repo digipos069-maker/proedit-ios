@@ -34,27 +34,10 @@ struct PickClipsView: View {
             .foregroundStyle(.white)
             .frame(height: 50)
 
-            HStack(spacing: 8) {
-                ForEach(PickTab.allCases, id: \.self) { t in
-                    Button { withAnimation(.easeInOut(duration: 0.2)) { model.tab = t } } label: {
-                        Text(t.rawValue)
-                            .font(.system(size: 15, weight: t == model.tab ? .bold : .regular))
-                            .foregroundStyle(t == model.tab ? Color.black : .white)
-                            .padding(.horizontal, 18)
-                            .frame(height: 40)
-                            .background(t == model.tab ? Color.white : Pro.panel, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-
             ZStack(alignment: .bottom) {
                 content
                 if model.access == .limited {
-                    Button("Choose more videos and photos") { model.chooseMore() }
+                    Button("Choose videos") { model.chooseMore() }
                         .buttonStyle(.pro(.secondary, size: .medium))
                         .padding(8)
                 }
@@ -72,7 +55,7 @@ struct PickClipsView: View {
                 }
             }
         }
-        .fileImporter(isPresented: $browsing, allowedContentTypes: [.movie, .video, .image], allowsMultipleSelection: true) { result in
+        .fileImporter(isPresented: $browsing, allowedContentTypes: [.movie, .video], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             importFiles(urls)
         }
@@ -115,7 +98,7 @@ struct PickClipsView: View {
 
     private var noAccess: some View {
         VStack(spacing: 12) {
-            Text("ProEdit needs to see your videos and photos to show them here.")
+            Text("ProEdit needs to see your videos to show them here.")
                 .multilineTextAlignment(.center).foregroundStyle(.white)
             Button("Allow access") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }

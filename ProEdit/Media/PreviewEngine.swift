@@ -13,6 +13,7 @@ final class PreviewEngine {
     let player = AVPlayer()
     private var context: RenderContext?
     private var videoComposition: AVVideoComposition?
+    private var audioMixPlan: AudioMixPlan?
     private var builtKey: Project?
     private var buildTask: Task<Void, Never>?
     private var timeObserver: Any?
@@ -84,7 +85,14 @@ final class PreviewEngine {
             before.texts = []
             after.texts = []
             context.project = project
-            if before != after { redraw() }
+            if before != after {
+                if before.clips.map(\.volume) != after.clips.map(\.volume)
+                    || before.audio.map(\.volume) != after.audio.map(\.volume),
+                   let plan = audioMixPlan {
+                    player.currentItem?.audioMix = CompositionBuilder.makeAudioMix(for: project, plan: plan)
+                }
+                if Self.withoutVolumes(before) != Self.withoutVolumes(after) { redraw() }
+            }
             return
         }
         rebuild(project, key: key, atMs: atMs)
@@ -117,6 +125,7 @@ final class PreviewEngine {
                 item.audioTimePitchAlgorithm = .spectral // voices keep their pitch at other speeds
                 self.context = built.context
                 self.videoComposition = built.videoComposition
+                self.audioMixPlan = built.audioMixPlan
                 self.builtKey = key
                 self.player.replaceCurrentItem(with: item)
                 self.isSeeking = false
@@ -178,9 +187,9 @@ final class PreviewEngine {
         }
     }
 
-    /// The parts of a project that need a rebuild when they change (picture-only fields are reset).
+    /// The parts of a project that need a rebuild when they change (picture-only and volume-only fields are reset).
     static func structure(of p: Project) -> Project {
-        var s = p
+        var s = withoutVolumes(p)
         s.name = ""
         s.texts = []
         s.updatedAt = 0
@@ -196,5 +205,12 @@ final class PreviewEngine {
             if !(i == 0 && p.canvas == .original) { s.clips[i].rotation = 0 }
         }
         return s
+    }
+
+    private static func withoutVolumes(_ p: Project) -> Project {
+        var copy = p
+        for i in copy.clips.indices { copy.clips[i].volume = 1 }
+        for i in copy.audio.indices { copy.audio[i].volume = 1 }
+        return copy
     }
 }

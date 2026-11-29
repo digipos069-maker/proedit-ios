@@ -10,31 +10,20 @@ struct MediaEntry: Identifiable, Equatable {
     var uri: String { MediaLibrary.photosUri(asset.localIdentifier) }
 }
 
-enum PickTab: String, CaseIterable {
-    case videos = "Videos", photos = "Photos", all = "All"
-}
-
 enum PhotoAccess { case none, denied, limited, full }
 
-/// Reads the phone's videos and photos (newest first) for ProEdit's own Choose clips screen.
+/// Reads the phone's videos (newest first) for ProEdit's own Choose clips screen.
 @MainActor
 final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserver {
     @Published private(set) var loading = true
     @Published private(set) var items: [MediaEntry] = []
-    @Published var tab: PickTab = .all
     /// Picked items, in the order they were tapped.
     @Published private(set) var picked: [MediaEntry] = []
     @Published private(set) var access: PhotoAccess = .none
 
     let imageManager = PHCachingImageManager()
 
-    var shown: [MediaEntry] {
-        switch tab {
-        case .videos: return items.filter { $0.isVideo }
-        case .photos: return items.filter { !$0.isVideo }
-        case .all: return items
-        }
-    }
+    var shown: [MediaEntry] { items }
 
     /// Photos count as 3 seconds, the default photo length.
     var totalMs: Int64 { picked.reduce(0) { $0 + ($1.isVideo ? $1.durationMs : imageDefaultMs) } }
@@ -79,7 +68,7 @@ final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObse
         }
         Task.detached(priority: .userInitiated) {
             let opts = PHFetchOptions()
-            opts.predicate = NSPredicate(format: "mediaType == %d || mediaType == %d", PHAssetMediaType.video.rawValue, PHAssetMediaType.image.rawValue)
+            opts.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.video.rawValue)
             opts.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
             let result = PHAsset.fetchAssets(with: opts)
             var list: [MediaEntry] = []
