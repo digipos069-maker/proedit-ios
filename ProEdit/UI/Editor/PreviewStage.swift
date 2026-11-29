@@ -6,21 +6,41 @@ import UIKit
 final class PlayerUIView: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    private var holdSnapshot: UIView?
+
+    /// Freeze the current displayed frame while AVPlayer swaps items and seeks.
+    func freezeFrame() {
+        guard holdSnapshot == nil, playerLayer.isReadyForDisplay,
+              let snap = snapshotView(afterScreenUpdates: false) else { return }
+        snap.frame = bounds
+        snap.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(snap)
+        holdSnapshot = snap
+    }
+
+    /// Remove the frozen frame once the new item is ready to display.
+    func unfreezeFrame() {
+        holdSnapshot?.removeFromSuperview()
+        holdSnapshot = nil
+    }
 }
 
 struct PlayerLayerView: UIViewRepresentable {
     let player: AVPlayer
+    var onViewReady: ((PlayerUIView) -> Void)? = nil
 
     func makeUIView(context: Context) -> PlayerUIView {
         let v = PlayerUIView()
         v.backgroundColor = .black
         v.playerLayer.videoGravity = .resizeAspect
         v.playerLayer.player = player
+        onViewReady?(v)
         return v
     }
 
     func updateUIView(_ v: PlayerUIView, context: Context) {
         if v.playerLayer.player !== player { v.playerLayer.player = player }
+        onViewReady?(v)
     }
 }
 
@@ -32,6 +52,7 @@ struct PreviewStage: View {
     let aspect: CGFloat
     let texts: [TextItem]
     let selectedTextId: String?
+    var onPlayerViewReady: ((PlayerUIView) -> Void)? = nil
     let onTextTap: (String) -> Void
     let onTextDoubleTap: (String) -> Void
     let onTextMove: (String, Float, Float, Float) -> Void
@@ -41,7 +62,7 @@ struct PreviewStage: View {
         GeometryReader { outer in
             let size = fit(aspect: aspect, in: outer.size)
             ZStack {
-                PlayerLayerView(player: player)
+                PlayerLayerView(player: player, onViewReady: onPlayerViewReady)
                 ForEach(texts) { t in
                     PositionedText(item: t, frame: size, selected: t.id == selectedTextId,
                                    onTap: onTextTap, onDoubleTap: onTextDoubleTap, onMove: onTextMove, onMoveEnd: onTextMoveEnd)

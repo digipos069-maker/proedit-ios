@@ -1,4 +1,5 @@
 import Photos
+import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -13,6 +14,7 @@ struct PickClipsView: View {
 
     @StateObject private var model = PickClipsModel()
     @State private var browsing = false
+    @State private var pickingVideos = false
     @State private var importing = false
     @State private var importError: String?
 
@@ -37,7 +39,7 @@ struct PickClipsView: View {
             ZStack(alignment: .bottom) {
                 content
                 if model.access == .limited {
-                    Button("Choose videos") { model.chooseMore() }
+                    Button("Choose videos") { pickingVideos = true }
                         .buttonStyle(.pro(.secondary, size: .medium))
                         .padding(8)
                 }
@@ -58,6 +60,10 @@ struct PickClipsView: View {
         .fileImporter(isPresented: $browsing, allowedContentTypes: [.movie, .video], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             importFiles(urls)
+        }
+        .sheet(isPresented: $pickingVideos) {
+            VideoPickerSheet { importProviders($0) }
+                .ignoresSafeArea()
         }
         .alert("Could not open", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK") { importError = nil }
@@ -146,6 +152,67 @@ struct PickClipsView: View {
                 importing = false
                 if got.isEmpty { importError = "Those files could not be copied. Try other files." } else { onPicked(got) }
             }
+        }
+    }
+
+    private func importProviders(_ providers: [NSItemProvider]) {
+        importing = true
+        Task.detached(priority: .userInitiated) {
+            var items: [PickedMedia] = []
+            for provider in providers {
+                if let uri = await Self.importVideo(from: provider) {
+                    items.append(PickedMedia(uri: uri, isImage: false))
+                }
+            }
+            let got = items
+            await MainActor.run {
+                importing = false
+                if got.isEmpty { importError = "Those videos could not be opened. Try other videos." } else { onPicked(got) }
+            }
+        }
+    }
+
+    nonisolated private static func importVideo(from provider: NSItemProvider) async -> String? {
+        await withCheckedContinuation { cont in
+            provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { url, _ in
+                let uri = url.flatMap { try? MediaLibrary.importFile($0) }
+                cont.resume(returning: uri)
+            }
+        }
+    }
+}
+
+private struct VideoPickerSheet: UIViewControllerRepresentable {
+    let onPick: ([NSItemProvider]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick, dismiss: dismiss) }
+
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var config = PHPickerConfiguration()
+        config.filter = .videos
+        config.selectionLimit = 0
+        config.preferredAssetRepresentationMode = .current
+        let picker = PHPickerViewController(configuration: config)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        let onPick: ([NSItemProvider]) -> Void
+        let dismiss: DismissAction
+
+        init(onPick: @escaping ([NSItemProvider]) -> Void, dismiss: DismissAction) {
+            self.onPick = onPick
+            self.dismiss = dismiss
+        }
+
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            dismiss()
+            guard !results.isEmpty else { return }
+            onPick(results.map(\.itemProvider))
         }
     }
 }

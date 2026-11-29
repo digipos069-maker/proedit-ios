@@ -1,5 +1,4 @@
 import Photos
-import PhotosUI  // Required: presentLimitedLibraryPicker(from:) lives in PhotosUI.
 import UIKit
 
 struct MediaEntry: Identifiable, Equatable {
@@ -99,48 +98,4 @@ final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObse
     func clear() { picked = [] }
 
     var pickedMedia: [PickedMedia] { picked.map { PickedMedia(uri: $0.uri, isImage: !$0.isVideo) } }
-
-    // MARK: - Choose more (limited access)
-
-    /// "Choose more" for limited access: Apple's own sheet to let the user
-    /// grant the app access to additional photos/videos.
-    func chooseMore() {
-        guard !showingLimitedPicker else { return }
-        showingLimitedPicker = true
-
-        // Defer out of the SwiftUI button-action callback to avoid presenting
-        // during a view update, and present from the topmost active UIViewController.
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            guard let top = Self.topController(), top.view.window != nil else {
-                self.showingLimitedPicker = false
-                return
-            }
-            // Ensure PhotosUI is linked so PHPhotoLibrary's Objective-C category
-            // (presentLimitedLibraryPickerFromViewController:completionHandler:) is loaded at runtime.
-            _ = PHPickerConfiguration(photoLibrary: .shared())
-            // Photos calls back on a background thread, so hop to the main thread before touching the model.
-            PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: top) { @Sendable _ in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    self.showingLimitedPicker = false
-                    self.updateAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
-                    self.load()
-                }
-            }
-        }
-    }
-
-    /// Stops a second tap from opening the sheet twice.
-    private var showingLimitedPicker = false
-
-    /// The screen on top right now, to show Apple's sheet from.
-    private static func topController() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
-        guard var top = window?.rootViewController else { return nil }
-        while let p = top.presentedViewController, !p.isBeingDismissed { top = p }
-        return top
-    }
 }

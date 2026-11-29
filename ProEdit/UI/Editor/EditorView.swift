@@ -90,6 +90,7 @@ struct EditorView: View {
                          aspect: project.canvasAspect(),
                          texts: trim != nil ? [] : project.texts(at: model.playheadMs),
                          selectedTextId: model.selectedText?.id,
+                         onPlayerViewReady: { model.preview.playerView = $0 },
                          onTextTap: { model.select(.text($0)) },
                          onTextDoubleTap: { model.openText($0) },
                          onTextMove: { id, x, y, s in model.moveText(id, x: x, y: y, size: s) },
@@ -111,7 +112,10 @@ struct EditorView: View {
                                   onScrub: { model.scrub(to: $0, dragging: true) },
                                   onScrubEnd: model.scrubEnd,
                                   onTap: model.select,
-                                  onDoubleTap: { if case .text(let id) = $0 { model.openText(id) } })
+                                  onDoubleTap: { if case .text(let id) = $0 { model.openText(id) } },
+                                  onHandleBegan: model.beginTimelineHandle,
+                                  onHandleChanged: model.dragTimelineHandle,
+                                  onHandleEnded: model.endTimelineHandle)
                 .frame(height: TimelineRepresentable.height(for: project))
             tools(model.selectedClip)
                 .id(model.selectedClipId == nil ? "tools" : "clipTools")

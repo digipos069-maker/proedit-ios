@@ -3,6 +3,10 @@ import UIKit
 
 private let maxLanes = 2
 
+enum TimelineHandleEdge {
+    case left, right
+}
+
 /// Row positions in points.
 struct TimelineGeometry {
     let textRows: Int
@@ -34,6 +38,9 @@ struct TimelineRepresentable: UIViewRepresentable {
     let onScrubEnd: () -> Void
     let onTap: (Selection?) -> Void
     let onDoubleTap: (Selection?) -> Void
+    let onHandleBegan: (Selection, TimelineHandleEdge) -> Void
+    let onHandleChanged: (Int64) -> Void
+    let onHandleEnded: () -> Void
 
     static func height(for project: Project) -> CGFloat {
         let (t, a) = TimelineUIView.lanes(project)
@@ -48,6 +55,9 @@ struct TimelineRepresentable: UIViewRepresentable {
         v.onScrubEnd = onScrubEnd
         v.onTap = onTap
         v.onDoubleTap = onDoubleTap
+        v.onHandleBegan = onHandleBegan
+        v.onHandleChanged = onHandleChanged
+        v.onHandleEnded = onHandleEnded
         v.update(project: project, playheadMs: playheadMs, selection: selection)
     }
 }
@@ -61,6 +71,12 @@ final class TimelineUIView: UIView {
     var onScrubEnd: (() -> Void)?
     var onTap: ((Selection?) -> Void)?
     var onDoubleTap: ((Selection?) -> Void)?
+    var onHandleBegan: ((Selection, TimelineHandleEdge) -> Void)?
+    var onHandleChanged: ((Int64) -> Void)?
+    var onHandleEnded: (() -> Void)?
+
+    private var activeHandle: (selection: Selection, edge: TimelineHandleEdge)?
+    private var handleTotalDx: CGFloat = 0
 
     private var project = Project(name: "")
     private var playheadMs: Int64 = 0
@@ -124,19 +140,87 @@ final class TimelineUIView: UIView {
         switch g.state {
         case .began:
             stopFling()
-            target = CGFloat(playheadMs)
+            if let hit = hitTestHandle(at: g.location(in: self)) {
+                activeHandle = hit
+                handleTotalDx = 0
+                onHandleBegan?(hit.selection, hit.edge)
+            } else {
+                activeHandle = nil
+                target = CGFloat(playheadMs)
+            }
         case .changed:
             let dx = g.translation(in: self).x
             g.setTranslation(.zero, in: self)
-            target = (target - dx / ptPerMs).clamped(0, total)
-            onScrub?(Int64(target))
+            if activeHandle != nil {
+                handleTotalDx += dx
+                onHandleChanged?(Int64((handleTotalDx / ptPerMs).rounded()))
+            } else {
+                target = (target - dx / ptPerMs).clamped(0, total)
+                onScrub?(Int64(target))
+            }
         case .ended:
-            let vx = g.velocity(in: self).x
-            if abs(vx) > 400 { startFling(vx) } else { onScrubEnd?() }
+            if activeHandle != nil {
+                activeHandle = nil
+                onHandleEnded?()
+            } else {
+                let vx = g.velocity(in: self).x
+                if abs(vx) > 400 { startFling(vx) } else { onScrubEnd?() }
+            }
         case .cancelled, .failed:
-            onScrubEnd?()
+            if activeHandle != nil {
+                activeHandle = nil
+                onHandleEnded?()
+            } else {
+                onScrubEnd?()
+            }
         default: break
         }
+    }
+
+    private func hitTestHandle(at p: CGPoint) -> (selection: Selection, edge: TimelineHandleEdge)? {
+        guard let selection else { return nil }
+        let g = geo
+        let centerX = bounds.width / 2
+        func xOf(_ t: Int64) -> CGFloat { centerX + CGFloat(t - playheadMs) * ptPerMs }
+        let slop: CGFloat = 22
+
+        func pickEdge(x0: CGFloat, x1: CGFloat) -> TimelineHandleEdge? {
+            let dLeft = abs(p.x - x0)
+            let dRight = abs(p.x - x1)
+            if dLeft > slop && dRight > slop { return nil }
+            return dLeft <= dRight ? .left : .right
+        }
+
+        switch selection {
+        case .clip(let id):
+            guard p.y >= g.clipTop && p.y <= g.clipTop + g.clipHeight else { return nil }
+            var acc: Int64 = 0
+            for c in project.clips {
+                let x0 = xOf(acc) + 1
+                let x1 = xOf(acc + c.durationMs) - 1
+                acc += c.durationMs
+                if c.id == id, let edge = pickEdge(x0: x0, x1: x1) {
+                    return (selection, edge)
+                }
+            }
+        case .text(let id):
+            guard let i = project.texts.firstIndex(where: { $0.id == id }) else { return nil }
+            let y = g.textTop + CGFloat(textLanes[safe: i] ?? 0) * (g.lane + g.laneGap)
+            guard p.y >= y - 4 && p.y <= y + g.lane + 4 else { return nil }
+            let t = project.texts[i]
+            if let edge = pickEdge(x0: xOf(t.startMs), x1: xOf(t.endMs)) {
+                return (selection, edge)
+            }
+        case .audio(let id):
+            guard let i = project.audio.firstIndex(where: { $0.id == id }) else { return nil }
+            let y = g.audioTop + CGFloat(audioLanes[safe: i] ?? 0) * (g.lane + g.laneGap)
+            guard p.y >= y - 4 && p.y <= y + g.lane + 4 else { return nil }
+            let a = project.audio[i]
+            if let edge = pickEdge(x0: xOf(a.offsetMs), x1: xOf(a.timelineEndMs)) {
+                return (selection, edge)
+            }
+        }
+        return nil
     }
 
     private func startFling(_ v: CGFloat) {
@@ -262,10 +346,7 @@ final class TimelineUIView: UIView {
             ctx.restoreGState()
 
             if clip.id == selectedClip {
-                Pro.UI.yellow.setStroke()
-                let sel = UIBezierPath(roundedRect: r.insetBy(dx: 1.5, dy: 1.5), cornerRadius: 7)
-                sel.lineWidth = 3
-                sel.stroke()
+                drawSelectionHandles(in: r, handleW: 12, cornerRadius: 8, borderWidth: 3)
             }
             // Transition marker on the cut before this clip.
             if index > 0 && clip.transitionIn != .none {
@@ -307,13 +388,10 @@ final class TimelineUIView: UIView {
         color.withAlphaComponent(0.85).setFill()
         UIBezierPath(roundedRect: r, cornerRadius: 6).fill()
         if selected {
-            Pro.UI.yellow.setStroke()
-            let p = UIBezierPath(roundedRect: r.insetBy(dx: 1.25, dy: 1.25), cornerRadius: 5)
-            p.lineWidth = 2.5
-            p.stroke()
+            drawSelectionHandles(in: r, handleW: 9, cornerRadius: 6, borderWidth: 2)
         }
-        let textLeft = max(x0, 0) + 6
-        let maxW = x1 - textLeft - 4
+        let textLeft = max(x0, 0) + (selected ? 12 : 6)
+        let maxW = x1 - textLeft - (selected ? 12 : 4)
         if maxW > 12 {
             let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: UIColor.white]
             let s = NSAttributedString(string: label, attributes: attrs)
@@ -323,6 +401,29 @@ final class TimelineUIView: UIView {
             s.draw(with: CGRect(x: textLeft, y: top + (h - size.height) / 2, width: maxW, height: size.height),
                    options: [.truncatesLastVisibleLine, .usesLineFragmentOrigin], context: nil)
             UIGraphicsGetCurrentContext()?.restoreGState()
+        }
+    }
+
+    /// CapCut-style white left/right trim handles with a dark grip line and connecting border.
+    private func drawSelectionHandles(in r: CGRect, handleW: CGFloat, cornerRadius: CGFloat, borderWidth: CGFloat) {
+        let hw = min(handleW, r.width / 2)
+        UIColor.white.setStroke()
+        let border = UIBezierPath(roundedRect: r.insetBy(dx: borderWidth / 2, dy: borderWidth / 2), cornerRadius: cornerRadius)
+        border.lineWidth = borderWidth
+        border.stroke()
+
+        let leftRect = CGRect(x: r.minX, y: r.minY, width: hw, height: r.height)
+        let rightRect = CGRect(x: r.maxX - hw, y: r.minY, width: hw, height: r.height)
+        UIColor.white.setFill()
+        UIBezierPath(roundedRect: leftRect, byRoundingCorners: [.topLeft, .bottomLeft], cornerRadii: CGSize(width: cornerRadius, height: cornerRadius)).fill()
+        UIBezierPath(roundedRect: rightRect, byRoundingCorners: [.topRight, .bottomRight], cornerRadii: CGSize(width: cornerRadius, height: cornerRadius)).fill()
+
+        if hw >= 6 {
+            Pro.UI.black.withAlphaComponent(0.75).setFill()
+            let gripH = r.height * 0.44
+            let gripY = r.midY - gripH / 2
+            UIBezierPath(roundedRect: CGRect(x: leftRect.midX - 1, y: gripY, width: 2, height: gripH), cornerRadius: 1).fill()
+            UIBezierPath(roundedRect: CGRect(x: rightRect.midX - 1, y: gripY, width: 2, height: gripH), cornerRadius: 1).fill()
         }
     }
 

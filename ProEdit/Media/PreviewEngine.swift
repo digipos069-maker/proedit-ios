@@ -11,10 +11,12 @@ import UIKit
 @MainActor
 final class PreviewEngine {
     let player = AVPlayer()
+    weak var playerView: PlayerUIView?
     private var context: RenderContext?
     private var videoComposition: AVVideoComposition?
     private var audioMixPlan: AudioMixPlan?
     private var builtKey: Project?
+    private var buildingKey: Project?
     private var buildTask: Task<Void, Never>?
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
@@ -95,6 +97,7 @@ final class PreviewEngine {
             }
             return
         }
+        if key == buildingKey { return }
         rebuild(project, key: key, atMs: atMs)
     }
 
@@ -111,6 +114,7 @@ final class PreviewEngine {
 
     private func rebuild(_ project: Project, key: Project, atMs: Int64) {
         buildTask?.cancel()
+        buildingKey = key
         let wasPlaying = isPlaying
         buildTask = Task {
             // Wait a moment: while a slider moves, only the last value gets built.
@@ -123,16 +127,25 @@ final class PreviewEngine {
                 item.videoComposition = built.videoComposition
                 item.audioMix = built.audioMix
                 item.audioTimePitchAlgorithm = .spectral // voices keep their pitch at other speeds
+                self.playerView?.freezeFrame()
                 self.context = built.context
                 self.videoComposition = built.videoComposition
                 self.audioMixPlan = built.audioMixPlan
                 self.builtKey = key
+                self.buildingKey = nil
                 self.player.replaceCurrentItem(with: item)
                 self.isSeeking = false
                 self.pendingSeek = nil
-                await self.player.seek(to: cmTime(atMs), toleranceBefore: .zero, toleranceAfter: .zero)
+                let targetMs = min(max(0, atMs), project.durationMs)
+                await self.player.seek(to: cmTime(targetMs), toleranceBefore: .zero, toleranceAfter: .zero)
+                if Task.isCancelled { return }
                 if wasPlaying { self.player.play() }
+                DispatchQueue.main.async { [weak self] in
+                    self?.playerView?.unfreezeFrame()
+                }
             } catch {
+                self.buildingKey = nil
+                self.playerView?.unfreezeFrame()
                 if !Task.isCancelled { self.onError?(error.localizedDescription) }
             }
         }

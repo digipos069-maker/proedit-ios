@@ -135,6 +135,90 @@ final class EditorModel: ObservableObject {
 
     func scrubEnd() { preview.seek(ms: playheadMs, fast: false) }
 
+    // MARK: Timeline handle trimming
+
+    private enum HandleBaseline {
+        case clip(id: String, edge: TimelineHandleEdge, startMs: Int64, endMs: Int64, sourceDurationMs: Int64, speed: Float, isImage: Bool)
+        case text(id: String, edge: TimelineHandleEdge, startMs: Int64, durationMs: Int64, projectDurationMs: Int64)
+        case audio(id: String, edge: TimelineHandleEdge, offsetMs: Int64, startMs: Int64, endMs: Int64, sourceDurationMs: Int64, projectDurationMs: Int64)
+    }
+
+    private var handleBaseline: HandleBaseline?
+
+    func beginTimelineHandle(_ target: Selection, edge: TimelineHandleEdge) {
+        if isPlaying { preview.pause() }
+        guard let p = project else { return }
+        switch target {
+        case .clip(let id):
+            guard let c = p.clips.first(where: { $0.id == id }) else { return }
+            handleBaseline = .clip(id: id, edge: edge, startMs: c.startMs, endMs: c.endMs,
+                                   sourceDurationMs: c.sourceDurationMs, speed: c.speed, isImage: c.isImage)
+        case .text(let id):
+            guard let t = p.texts.first(where: { $0.id == id }) else { return }
+            handleBaseline = .text(id: id, edge: edge, startMs: t.startMs, durationMs: t.durationMs, projectDurationMs: p.durationMs)
+        case .audio(let id):
+            guard let a = p.audio.first(where: { $0.id == id }) else { return }
+            handleBaseline = .audio(id: id, edge: edge, offsetMs: a.offsetMs, startMs: a.startMs, endMs: a.endMs,
+                                    sourceDurationMs: a.sourceDurationMs, projectDurationMs: p.durationMs)
+        }
+    }
+
+    func dragTimelineHandle(deltaMs: Int64) {
+        guard let base = handleBaseline else { return }
+        switch base {
+        case .clip(let id, let edge, let start0, let end0, let srcDur, let speed, let isImage):
+            live { p in
+                p.updateClip(id) { c in
+                    if isImage {
+                        let d = edge == .left ? -deltaMs : deltaMs
+                        c.endMs = (end0 + d).clamped(500, srcDur)
+                    } else {
+                        let dSrc = Int64((Double(deltaMs) * Double(speed)).rounded())
+                        let minLen = min(minClipMs, srcDur)
+                        if edge == .left {
+                            c.startMs = (start0 + dSrc).clamped(0, end0 - minLen)
+                        } else {
+                            c.endMs = (end0 + dSrc).clamped(start0 + minLen, srcDur)
+                        }
+                    }
+                }
+            }
+        case .text(let id, let edge, let start0, let dur0, let projDur):
+            live { p in
+                p.updateText(id) { t in
+                    let end0 = start0 + dur0
+                    if edge == .left {
+                        let s = (start0 + deltaMs).clamped(0, max(0, end0 - 500))
+                        t.startMs = s
+                        t.durationMs = end0 - s
+                    } else {
+                        let maxDur = max(500, projDur - start0)
+                        t.durationMs = (dur0 + deltaMs).clamped(500, maxDur)
+                    }
+                }
+            }
+        case .audio(let id, let edge, let offset0, let start0, let end0, let srcDur, let projDur):
+            live { p in
+                p.updateAudio(id) { a in
+                    let dur0 = end0 - start0
+                    if edge == .left {
+                        let d = deltaMs.clamped(max(-offset0, -start0), max(0, dur0 - 500))
+                        a.offsetMs = offset0 + d
+                        a.startMs = start0 + d
+                    } else {
+                        let maxEnd = min(srcDur, start0 + max(500, projDur - offset0))
+                        a.endMs = (end0 + deltaMs).clamped(start0 + 500, maxEnd)
+                    }
+                }
+            }
+        }
+    }
+
+    func endTimelineHandle() {
+        handleBaseline = nil
+        commitLive()
+    }
+
     /// One tap. A title or sticker only gets selected (yellow border, drag and pinch work);
     /// its tool opens on a double tap (see openText). Sounds open their tool at once.
     func select(_ s: Selection?) {
