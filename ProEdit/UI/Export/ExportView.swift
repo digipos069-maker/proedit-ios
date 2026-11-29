@@ -27,8 +27,9 @@ struct ExportView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Button(action: leave) {
-                    Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
+                    Image(systemName: "chevron.left")
                 }
+                .buttonStyle(.proIcon(size: 40))
                 .accessibilityLabel("Back to editor")
                 Text("Save video").font(.system(size: 19, weight: .bold))
             }
@@ -90,16 +91,16 @@ struct ExportView: View {
             Button {
                 if let project { exporter.start(project, settings: settings) }
             } label: {
-                Text("Save").font(.system(size: 20, weight: .bold)).frame(maxWidth: .infinity)
+                Text("Save")
             }
-            .buttonStyle(CoralButtonStyle(height: 50, radius: 16))
+            .buttonStyle(.pro(.primary, size: .large, fill: true))
             .disabled(project == nil)
             Button {
                 if let project { exporter.start(project, settings: settings) { url in shareURL = url } }
             } label: {
-                Label("Share", systemImage: "square.and.arrow.up").font(.system(size: 18)).frame(maxWidth: .infinity)
+                Label("Share", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(OutlineButtonStyle(height: 46))
+            .buttonStyle(.pro(.outline, size: .large, fill: true))
             .disabled(project == nil)
             .padding(.top, 12)
             .padding(.bottom, 12)
@@ -140,7 +141,7 @@ struct ExportView: View {
             .padding(.bottom, 16)
             Text("\(step)...").font(.system(size: 19, weight: .bold))
             Text(left.map(formatTimeLeft) ?? "working out the time left").foregroundStyle(Pro.dim)
-            Button("Stop", action: exporter.cancel).buttonStyle(OutlineButtonStyle(height: 44)).padding(.top, 16)
+            Button("Stop", action: exporter.cancel).buttonStyle(.pro(.outline, size: .medium)).padding(.top, 16)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 40)
@@ -152,14 +153,14 @@ struct ExportView: View {
             Text("Saved to Photos").font(.system(size: 19, weight: .bold)).padding(.top, 8)
             Text("Find it in Photos > Recents").foregroundStyle(Pro.dim)
             Button { shareURL = url } label: {
-                Label("Share", systemImage: "square.and.arrow.up").font(.system(size: 20, weight: .bold)).frame(maxWidth: .infinity)
+                Label("Share", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(CoralButtonStyle(height: 50, radius: 16))
+            .buttonStyle(.pro(.primary, size: .large, fill: true))
             .padding(.top, 16)
             Button(action: leave) {
-                Text("Back to editor").font(.system(size: 18)).frame(maxWidth: .infinity)
+                Text("Back to editor")
             }
-            .buttonStyle(OutlineButtonStyle(height: 46))
+            .buttonStyle(.pro(.outline, size: .large, fill: true))
             .padding(.top, 4)
         }
         .padding(.top, 40)

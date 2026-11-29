@@ -5,41 +5,107 @@ import UIKit
 
 // MARK: Shared pieces: every panel looks and works the same
 
-struct PanelScaffold<Content: View>: View {
+/// Every tool popup: a slim header (optional tabs on the left, a small Done check on the right),
+/// then the tool. No title text. The content scrolls if it is taller than `maxBody`.
+struct PanelScaffold<Header: View, Content: View>: View {
+    /// Read by VoiceOver only.
     let title: String
     let onDone: () -> Void
-    @ViewBuilder let content: () -> Content
+    let header: () -> Header
+    let content: () -> Content
+    var maxBody: CGFloat = 320
+
+    init(title: String, onDone: @escaping () -> Void, maxBody: CGFloat = 320,
+         @ViewBuilder header: @escaping () -> Header,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.maxBody = maxBody
+        self.title = title
+        self.onDone = onDone
+        self.header = header
+        self.content = content
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(title).font(.system(size: 19, weight: .bold)).lineLimit(1)
-                Spacer()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) { header() }
+                }
                 DoneButton(action: onDone)
             }
-            content()
+            .frame(height: 36)
+            BoundedBody(maxHeight: maxBody) {
+                VStack(alignment: .leading, spacing: 6) { content() }
+            }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Pro.panel, in: UnevenRoundedCorners(radius: 16))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
 
-/// Done: a small green check, no words.
+extension PanelScaffold where Header == EmptyView {
+    init(title: String, onDone: @escaping () -> Void, maxBody: CGFloat = 320, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, onDone: onDone, maxBody: maxBody, header: { EmptyView() }, content: content)
+    }
+}
+
+/// Shows its content at its natural height, but never taller than `maxHeight`; then it scrolls.
+/// (Keeps tall tools, like the sticker grid, from covering the whole screen.)
+struct BoundedBody<Content: View>: View {
+    let maxHeight: CGFloat
+    @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: height > maxHeight) {
+            content()
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: BodyHeightKey.self, value: g.size.height)
+                })
+        }
+        .scrollDisabled(height <= maxHeight)
+        .frame(height: min(max(height, 1), maxHeight))
+        .onPreferenceChange(BodyHeightKey.self) { height = $0 }
+    }
+}
+
+private struct BodyHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// A tab in a popup header (Video effects / Body effects, Brightness / Contrast...).
+struct HeaderTab: View {
+    let label: String
+    let selected: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            Text(label)
+                .font(.system(size: 13, weight: selected ? .bold : .regular))
+                .foregroundStyle(selected ? Color.black : .white)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(selected ? Color.white : Pro.panelRaised, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Done: a small green check on a 32 point circle, no words.
 struct DoneButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Image(systemName: "checkmark")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: 32, height: 32)
-                .background(Pro.green, in: Circle())
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.proIcon(size: 32, fill: Pro.green, iconColor: .black))
         .accessibilityLabel("Done")
     }
 }
@@ -200,7 +266,7 @@ struct FiltersPanel: View {
                 LabeledSlider(label: "Strength", valueText: pct(clip.color.strength), value: clip.color.strength, range: 0...1,
                               onChange: { v in var c = clip.color; c.strength = v; model.setColorLive(c) }, onDone: model.commitLive)
             }
-            Button("Use on all clips", action: model.colorOnAllClips).buttonStyle(OutlineButtonStyle())
+            Button("Use on all clips", action: model.colorOnAllClips).buttonStyle(.pro(.secondary, size: .small))
         }
         .task(id: clip.uri) { await makeLooks() }
     }
@@ -247,10 +313,9 @@ struct AdjustPanel: View {
             case .warmth: return c.warmth
             }
         }()
-        PanelScaffold(title: "Adjust", onDone: model.closePanel) {
-            ChoiceRow {
-                ForEach(AdjustKind.allCases, id: \.self) { k in Choice(label: k.rawValue, selected: k == kind) { kind = k } }
-            }
+        PanelScaffold(title: "Adjust", onDone: model.closePanel, header: {
+            ForEach(AdjustKind.allCases, id: \.self) { k in HeaderTab(label: k.rawValue, selected: k == kind) { kind = k } }
+        }) {
             LabeledSlider(label: kind.rawValue, valueText: "\(Int((value * 100).rounded()))", value: value, range: -1...1,
                           onChange: { v in
                               var n = c
@@ -269,8 +334,8 @@ struct AdjustPanel: View {
                     model.setColorLive(n)
                     model.commitLive()
                 }
-                .buttonStyle(OutlineButtonStyle())
-                Button("Use on all clips", action: model.colorOnAllClips).buttonStyle(OutlineButtonStyle())
+                .buttonStyle(.pro(.secondary, size: .small))
+                Button("Use on all clips", action: model.colorOnAllClips).buttonStyle(.pro(.secondary, size: .small))
             }
         }
     }
@@ -286,21 +351,13 @@ struct EffectsPanel: View {
     @State private var tab: EffectsTab = .video
 
     var body: some View {
-        PanelScaffold(title: "Effects", onDone: model.closePanel) {
-            HStack(spacing: 8) {
-                ForEach(EffectsTab.allCases, id: \.self) { t in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { tab = t }
-                    } label: {
-                        Text(t.rawValue)
-                            .font(.system(size: 14, weight: t == tab ? .bold : .regular))
-                            .foregroundStyle(t == tab ? Color.black : .white)
-                            .padding(.horizontal, 12).frame(height: 36)
-                            .background(t == tab ? Color.white : Pro.panelRaised, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
+        PanelScaffold(title: "Effects", onDone: model.closePanel, header: {
+            ForEach(EffectsTab.allCases, id: \.self) { t in
+                HeaderTab(label: t.rawValue, selected: t == tab) {
+                    withAnimation(.easeInOut(duration: 0.2)) { tab = t }
                 }
             }
+        }) {
             Group {
                 switch tab {
                 case .video:
@@ -330,7 +387,7 @@ struct EffectsPanel: View {
                               onChange: model.setEffectStrengthLive, onDone: model.commitLive)
             }
             HStack(spacing: 8) {
-                Button("Use on all clips", action: model.effectsOnAllClips).buttonStyle(OutlineButtonStyle())
+                Button("Use on all clips", action: model.effectsOnAllClips).buttonStyle(.pro(.secondary, size: .small))
             }
             Hint(tab == .video
                  ? "Zoom in moves slowly closer. Shake looks like a moving camera."
@@ -375,7 +432,7 @@ struct TransitionPanel: View {
                 ChoiceRow {
                     ForEach(Transition.allCases) { t in Choice(label: t.label, selected: t == current) { model.setTransition(t) } }
                 }
-                Button("Use between all clips") { model.transitionOnAll(current) }.buttonStyle(OutlineButtonStyle())
+                Button("Use between all clips") { model.transitionOnAll(current) }.buttonStyle(.pro(.secondary, size: .small))
             } else {
                 Hint("Add another clip first. A transition goes between two clips.")
             }
@@ -428,19 +485,16 @@ struct StickersPanel: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
-        PanelScaffold(title: "Stickers", onDone: model.closePanel) {
+        PanelScaffold(title: "Stickers", onDone: model.closePanel, maxBody: 220) {
             Hint("Tap one to add it at the white line. Drag it on the video to move, pinch to resize.")
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 0)], spacing: 0) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 0)], spacing: 0) {
                     ForEach(stickers, id: \.self) { s in
                         Button { model.addSticker(s) } label: {
                             Text(s).font(.system(size: 30)).frame(width: 52, height: 52)
                         }
                         .buttonStyle(.plain)
                     }
-                }
             }
-            .frame(height: 180)
         }
     }
 }

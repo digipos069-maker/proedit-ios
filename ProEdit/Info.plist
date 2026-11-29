@@ -5,5 +5,11 @@
 	<!-- Most settings are in the Xcode build settings (INFOPLIST_KEY_...). This adds the rest. -->
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
+	<!-- Khmer font for titles (same as the Android app). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>NotoSansKhmer-Regular.ttf</string>
+		<string>NotoSansKhmer-Bold.ttf</string>
+	</array>
 </dict>
 </plist>

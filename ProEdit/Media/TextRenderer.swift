@@ -79,8 +79,8 @@ enum TextRenderer {
             contrast = TextRenderer.isDark(item.colorArgb) ? .white : .black
             let para = NSMutableParagraphStyle()
             para.alignment = .center
-            para.lineHeightMultiple = 1.0
-            let font = item.isSticker ? UIFont.systemFont(ofSize: px) : UIFont.systemFont(ofSize: px, weight: .bold)
+            para.lineHeightMultiple = ProFont.lineHeightMultiple(for: item.text)
+            let font = item.isSticker ? UIFont.systemFont(ofSize: px) : ProFont.font(size: px, bold: true, for: item.text)
             text = NSAttributedString(string: item.text, attributes: [.font: font, .paragraphStyle: para])
             let maxW = frame.width * 0.9
             let bound = text.boundingRect(with: CGSize(width: maxW, height: .greatestFiniteMagnitude),
@@ -88,8 +88,10 @@ enum TextRenderer {
             let w = ceil(min(bound.width, maxW)), h = ceil(bound.height)
             let pad = px * 0.3
             margin = px * 0.45
-            box = CGRect(x: margin, y: margin, width: w + pad * 2, height: h + pad * 1.2)
-            textRect = CGRect(x: margin + pad, y: margin + pad * 0.6, width: w, height: h)
+            // A little extra height so marks above and below the letters are never cut.
+            let extra = ProFont.hasKhmer(item.text) ? px * 0.2 : 0
+            box = CGRect(x: margin, y: margin, width: w + pad * 2, height: h + pad * 1.2 + extra * 2)
+            textRect = CGRect(x: margin + pad, y: margin + pad * 0.6 + extra, width: w, height: h)
             imageSize = CGSize(width: box.width + margin * 2, height: box.height + margin * 2)
         }
 

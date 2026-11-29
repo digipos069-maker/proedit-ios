@@ -266,7 +266,7 @@ private struct MeTab: View {
                 let bytes = model.clearThumbnailCache()
                 message = "Thumbnail cache cleared (\(bytes / 1024) KB)."
             }
-            .buttonStyle(OutlineButtonStyle())
+            .buttonStyle(.pro(.secondary, size: .medium))
             .padding(.top, 18)
             Text(message ?? "Thumbnails are made again when you open a video.")
                 .font(.system(size: 13)).foregroundStyle(Pro.dim).padding(.top, 8)

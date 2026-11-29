@@ -60,8 +60,9 @@ struct EditorView: View {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
             } label: {
-                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
+                Image(systemName: "chevron.left")
             }
+            .buttonStyle(.proIcon(size: 40))
             .accessibilityLabel("Back")
             Text(model.project?.name ?? "").font(.system(size: 17, weight: .semibold)).lineLimit(1)
             Spacer()
@@ -70,7 +71,7 @@ struct EditorView: View {
                 model.pause()
                 router.path.append(.export(projectId))
             }
-            .buttonStyle(CoralButtonStyle(height: 34, radius: 10))
+            .buttonStyle(.pro(.primary, size: .small))
             .disabled(model.project?.clips.isEmpty != false || model.trim != nil || model.recording)
             .padding(.leading, 4)
             .padding(.trailing, 8)
@@ -90,6 +91,7 @@ struct EditorView: View {
                          texts: trim != nil ? [] : project.texts(at: model.playheadMs),
                          selectedTextId: model.selectedText?.id,
                          onTextTap: { model.select(.text($0)) },
+                         onTextDoubleTap: { model.openText($0) },
                          onTextMove: { id, x, y, s in model.moveText(id, x: x, y: y, size: s) },
                          onTextMoveEnd: model.commitLive)
             if model.busy { ProgressView().tint(Pro.coral).scaleEffect(1.4) }
@@ -108,7 +110,8 @@ struct EditorView: View {
                                   thumbVersion: model.thumbVersion,
                                   onScrub: { model.scrub(to: $0, dragging: true) },
                                   onScrubEnd: model.scrubEnd,
-                                  onTap: model.select)
+                                  onTap: model.select,
+                                  onDoubleTap: { if case .text(let id) = $0 { model.openText(id) } })
                 .frame(height: TimelineRepresentable.height(for: project))
             tools(model.selectedClip)
                 .id(model.selectedClipId == nil ? "tools" : "clipTools")
@@ -145,13 +148,15 @@ struct EditorView: View {
                 Text(text).font(.system(size: 16, weight: .semibold)).monospacedDigit()
                 Spacer()
                 Button(action: model.undo) {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: 18)).frame(width: 44, height: 44)
+                    Image(systemName: "arrow.uturn.backward")
                 }
+                .buttonStyle(.proIcon(size: 40))
                 .disabled(!model.undoEnabled)
                 .accessibilityLabel("Undo")
                 Button(action: model.redo) {
-                    Image(systemName: "arrow.uturn.forward").font(.system(size: 18)).frame(width: 44, height: 44)
+                    Image(systemName: "arrow.uturn.forward")
                 }
+                .buttonStyle(.proIcon(size: 40))
                 .disabled(!(model.canRedo && model.trim == nil))
                 .accessibilityLabel("Redo")
             }

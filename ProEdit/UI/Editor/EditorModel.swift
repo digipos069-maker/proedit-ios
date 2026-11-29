@@ -135,15 +135,26 @@ final class EditorModel: ObservableObject {
 
     func scrubEnd() { preview.seek(ms: playheadMs, fast: false) }
 
+    /// One tap. A title or sticker only gets selected (yellow border, drag and pinch work);
+    /// its tool opens on a double tap (see openText). Sounds open their tool at once.
     func select(_ s: Selection?) {
         commitLive()
+        // Tapping a selected title again keeps it selected (it may be the first tap of a double tap).
+        if case .text = s, s == selection { return }
         let next = s == selection ? nil : s
         selection = next
         switch next {
-        case .text: panel = .text
         case .audio: panel = .audio
         default: panel = .none
         }
+    }
+
+    /// Double tap on a title or sticker (on the video or the timeline): open the Text tool.
+    func openText(_ id: String) {
+        commitLive()
+        guard project?.texts.contains(where: { $0.id == id }) == true else { return }
+        selection = .text(id)
+        panel = .text
     }
 
     func openPanel(_ newPanel: Panel) {
@@ -345,7 +356,7 @@ final class EditorModel: ObservableObject {
 
     /// Drag or pinch on the preview.
     func moveText(_ id: String, x: Float, y: Float, size: Float) {
-        if selectedText?.id != id { select(.text(id)) }
+        if selectedText?.id != id { commitLive(); selection = .text(id) }
         updateTextLive { $0.x = x; $0.y = y; $0.size = size }
     }
 

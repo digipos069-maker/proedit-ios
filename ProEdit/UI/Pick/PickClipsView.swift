@@ -20,8 +20,9 @@ struct PickClipsView: View {
         VStack(spacing: 0) {
             HStack {
                 Button(action: onBack) {
-                    Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
+                    Image(systemName: "chevron.left")
                 }
+                .buttonStyle(.proIcon(size: 40))
                 .accessibilityLabel("Back")
                 Text("Choose clips").font(.system(size: 19, weight: .bold))
                 Spacer()
@@ -54,8 +55,7 @@ struct PickClipsView: View {
                 content
                 if model.access == .limited {
                     Button("Choose more videos and photos") { model.chooseMore() }
-                        .buttonStyle(OutlineButtonStyle())
-                        .background(Pro.black.opacity(0.85), in: Capsule())
+                        .buttonStyle(.pro(.secondary, size: .medium))
                         .padding(8)
                 }
             }
@@ -120,9 +120,9 @@ struct PickClipsView: View {
             Button("Allow access") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
-            .buttonStyle(CoralButtonStyle(height: 48))
+            .buttonStyle(.pro(.primary, size: .large))
             Button("Browse files instead") { browsing = true }
-                .buttonStyle(OutlineButtonStyle())
+                .buttonStyle(.pro(.outline, size: .medium))
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -141,7 +141,7 @@ struct PickClipsView: View {
                 model.clear()
                 onPicked(items)
             }
-            .buttonStyle(CoralButtonStyle())
+            .buttonStyle(.pro(.primary, size: .large))
             .disabled(model.picked.isEmpty)
         }
         .padding(.horizontal, 12)

@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -8,17 +9,27 @@ struct TextPanel: View {
     let item: TextItem
     @ObservedObject var model: EditorModel
     @FocusState private var typing: Bool
+    /// What is typed is kept here first. Writing every key straight back into the field breaks
+    /// letters that are still being put together (Khmer vowels and subscripts), so the field
+    /// owns the text and the project follows it.
+    @State private var draft = ""
 
     var body: some View {
         PanelScaffold(title: item.isSticker ? "Sticker" : "Text", onDone: { typing = false; model.closePanel() }) {
             if !item.isSticker {
-                TextField("Your text", text: Binding(get: { item.text }, set: { v in model.updateTextLive { $0.text = v } }), axis: .vertical)
+                TextField("Your text", text: $draft, axis: .vertical)
+                    .font(Font(ProFont.font(size: 16, bold: false, for: draft) as CTFont))
+                    .lineSpacing(ProFont.hasKhmer(draft) ? 4 : 0)
                     .lineLimit(1...3)
                     .focused($typing)
                     .padding(10)
                     .background(Pro.panelRaised, in: RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(typing ? Pro.yellow : .clear, lineWidth: 1.5))
                     .onChange(of: typing) { on in if !on { model.commitLive() } }
+                    .onChange(of: draft) { v in if v != item.text { model.updateTextLive { $0.text = v } } }
+                    .onChange(of: item.text) { v in if !typing && v != draft { draft = v } } // undo, redo
+                    .onChange(of: item.id) { _ in draft = item.text }
+                    .onAppear { draft = item.text }
                 ChoiceRow {
                     ForEach(TextStyleId.allCases) { st in
                         Choice(label: st.label, selected: st == item.style) {
@@ -46,9 +57,9 @@ struct TextPanel: View {
             LabeledSlider(label: "Shows for", valueText: formatPrecise(item.durationMs), value: Float(item.durationMs) / 1000, range: 0.5...15,
                           onChange: { v in model.updateTextLive { $0.durationMs = Int64(v * 1000) } }, onDone: model.commitLive)
             HStack(spacing: 8) {
-                Button("Start here", action: model.textStartHere).buttonStyle(OutlineButtonStyle())
-                Button("Copy", action: model.duplicateText).buttonStyle(OutlineButtonStyle())
-                Button("Delete", action: model.deleteText).buttonStyle(OutlineButtonStyle())
+                Button("Start here", action: model.textStartHere).buttonStyle(.pro(.secondary, size: .small))
+                Button("Copy", action: model.duplicateText).buttonStyle(.pro(.secondary, size: .small))
+                Button("Delete", action: model.deleteText).buttonStyle(.pro(.danger, size: .small))
             }
             Hint("Drag it on the video to move it. Pinch to make it bigger or smaller.")
         }
@@ -74,8 +85,8 @@ struct AudioPanel: View {
                               onChange: { v in model.setAudioSourceStartLive(Int64(v * 1000)) }, onDone: model.commitLive)
             }
             HStack(spacing: 8) {
-                Button("Start here", action: model.audioStartHere).buttonStyle(OutlineButtonStyle())
-                Button("Delete", action: model.deleteAudio).buttonStyle(OutlineButtonStyle())
+                Button("Start here", action: model.audioStartHere).buttonStyle(.pro(.secondary, size: .small))
+                Button("Delete", action: model.deleteAudio).buttonStyle(.pro(.danger, size: .small))
             }
             Hint("Blue rows are sound. Plays from \(formatPrecise(track.offsetMs)) for \(formatPrecise(track.durationMs)).")
         }

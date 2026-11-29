@@ -33,6 +33,7 @@ struct PreviewStage: View {
     let texts: [TextItem]
     let selectedTextId: String?
     let onTextTap: (String) -> Void
+    let onTextDoubleTap: (String) -> Void
     let onTextMove: (String, Float, Float, Float) -> Void
     let onTextMoveEnd: () -> Void
 
@@ -43,7 +44,7 @@ struct PreviewStage: View {
                 PlayerLayerView(player: player)
                 ForEach(texts) { t in
                     PositionedText(item: t, frame: size, selected: t.id == selectedTextId,
-                                   onTap: onTextTap, onMove: onTextMove, onMoveEnd: onTextMoveEnd)
+                                   onTap: onTextTap, onDoubleTap: onTextDoubleTap, onMove: onTextMove, onMoveEnd: onTextMoveEnd)
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -64,6 +65,7 @@ private struct PositionedText: View {
     let frame: CGSize
     let selected: Bool
     let onTap: (String) -> Void
+    let onDoubleTap: (String) -> Void
     let onMove: (String, Float, Float, Float) -> Void
     let onMoveEnd: () -> Void
 
@@ -82,6 +84,8 @@ private struct PositionedText: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(drag.simultaneously(with: pinch))
+                // Double tap opens the Text tool; one tap only selects.
+                .onTapGesture(count: 2) { onDoubleTap(item.id) }
                 .onTapGesture { onTap(item.id) }
                 .position(x: CGFloat(item.x) * frame.width, y: CGFloat(item.y) * frame.height)
         }

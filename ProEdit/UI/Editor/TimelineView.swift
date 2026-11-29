@@ -33,6 +33,7 @@ struct TimelineRepresentable: UIViewRepresentable {
     let onScrub: (Int64) -> Void
     let onScrubEnd: () -> Void
     let onTap: (Selection?) -> Void
+    let onDoubleTap: (Selection?) -> Void
 
     static func height(for project: Project) -> CGFloat {
         let (t, a) = TimelineUIView.lanes(project)
@@ -46,6 +47,7 @@ struct TimelineRepresentable: UIViewRepresentable {
         v.onScrub = onScrub
         v.onScrubEnd = onScrubEnd
         v.onTap = onTap
+        v.onDoubleTap = onDoubleTap
         v.update(project: project, playheadMs: playheadMs, selection: selection)
     }
 }
@@ -58,6 +60,7 @@ final class TimelineUIView: UIView {
     var onScrub: ((Int64) -> Void)?
     var onScrubEnd: (() -> Void)?
     var onTap: ((Selection?) -> Void)?
+    var onDoubleTap: ((Selection?) -> Void)?
 
     private var project = Project(name: "")
     private var playheadMs: Int64 = 0
@@ -84,7 +87,12 @@ final class TimelineUIView: UIView {
         contentMode = .redraw
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan(_:))))
         addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap(_:))))
+        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTap(_:)))
+        double.numberOfTapsRequired = 2
+        let single = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
+        single.require(toFail: double)
+        addGestureRecognizer(double)
+        addGestureRecognizer(single)
         isAccessibilityElement = true
         accessibilityLabel = "Timeline. Drag to move, pinch to zoom."
     }
@@ -170,6 +178,14 @@ final class TimelineUIView: UIView {
         let p = g.location(in: self)
         let t = Int64(CGFloat(playheadMs) + (p.x - bounds.width / 2) / ptPerMs)
         onTap?(hitTest(t: t, y: p.y))
+    }
+
+    /// Double tap on a title in the text row opens the Text tool.
+    @objc private func doubleTap(_ g: UITapGestureRecognizer) {
+        let p = g.location(in: self)
+        let t = Int64(CGFloat(playheadMs) + (p.x - bounds.width / 2) / ptPerMs)
+        let hit = hitTest(t: t, y: p.y)
+        if case .text = hit { onDoubleTap?(hit) } else { onTap?(hit) }
     }
 
     private func hitTest(t: Int64, y: CGFloat) -> Selection? {

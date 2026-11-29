@@ -14,11 +14,13 @@ struct TrimPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // Same slim header as the other tool popups.
             HStack {
-                Text("Trim clip").font(.system(size: 19, weight: .bold))
                 Spacer()
                 DoneButton(action: model.finishTrim)
             }
+            .frame(height: 36)
+            .accessibilityLabel("Trim clip")
             HStack {
                 label("Start", formatPrecise(draft.startMs), .leading)
                 Spacer()
@@ -41,7 +43,9 @@ struct TrimPanel: View {
                 Spacer()
             }
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
         .background(Pro.panel, in: UnevenRoundedCorners(radius: 16))
     }
 

@@ -47,7 +47,7 @@ Use a real iPhone to judge speed. The simulator is slow at video.
 - **Editor**: live preview, timeline (drag, flick, pinch to zoom, tap to select), **undo / redo**,
   **auto-save** after every change.
 - **Trim, split, copy, delete, move** clips. Photo length.
-- **Text** (5 styles, 7 colors, size, timing, drag and pinch on the video) and **stickers**.
+- **Text** (Khmer supported with the bundled Noto Sans Khmer font; 5 styles, 7 colors, size, timing, drag and pinch on the video) and **stickers**.
 - **8 filters** with strength, and **Adjust** (brightness, contrast, saturation, warmth).
   "Use on all clips".
 - **Speed** 0.25x to 4x (voices keep their pitch), **volume** 0 to 200% and mute.
@@ -80,6 +80,7 @@ Use a real iPhone to judge speed. The simulator is slow at video.
 
 ## Notes
 
+- `ProEdit/Fonts` has Noto Sans Khmer (SIL Open Font License, see `NotoSansKhmer-OFL.txt`).
 - Clips from Photos are not copied, so a project needs them to stay in Photos. Files from
   Browse files, music and voiceovers are copied into the app.
 - Volume over 100% works by adding a second copy of the sound, so the most is 200%.
