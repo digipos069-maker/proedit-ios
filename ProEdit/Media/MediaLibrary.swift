@@ -71,7 +71,7 @@ actor MediaLibrary {
                 opts.isNetworkAccessAllowed = true // download from iCloud if needed
                 opts.deliveryMode = .highQualityFormat
                 opts.version = .current
-                PHImageManager.default().requestAVAsset(forVideo: ph, options: opts) { asset, _, _ in
+                PHImageManager.default().requestAVAsset(forVideo: ph, options: opts) { @Sendable asset, _, _ in
                     cont.resume(returning: asset)
                 }
             }
@@ -98,7 +98,7 @@ actor MediaLibrary {
                 opts.resizeMode = .exact
                 opts.isSynchronous = false
                 let target = CGSize(width: maxSide, height: maxSide)
-                PHImageManager.default().requestImage(for: ph, targetSize: target, contentMode: .aspectFit, options: opts) { img, _ in
+                PHImageManager.default().requestImage(for: ph, targetSize: target, contentMode: .aspectFit, options: opts) { @Sendable img, _ in
                     cont.resume(returning: img.flatMap(Self.uprightCGImage))
                 }
             }

@@ -51,7 +51,8 @@ final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObse
     func start() {
         updateAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         if access == .none {
-            PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+            // Photos calls this on a background thread, so it must not be tied to the main thread.
+            PHPhotoLibrary.requestAuthorization(for: .readWrite) { @Sendable status in
                 Task { @MainActor in
                     self.updateAccess(status)
                     self.load()
@@ -95,7 +96,8 @@ final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObse
     }
 
     nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             self.updateAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
             self.load()
         }
@@ -111,9 +113,29 @@ final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObse
 
     /// "Choose more" for limited access: Apple's own sheet to add items.
     func chooseMore() {
-        guard let root = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
-        var top = root
-        while let p = top.presentedViewController { top = p }
-        PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: top)
+        guard !showingLimitedPicker, let top = Self.topController() else { return }
+        showingLimitedPicker = true
+        // Photos calls back on a background thread, so hop to the main thread before touching the model.
+        PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: top) { @Sendable _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.showingLimitedPicker = false
+                self.updateAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+                self.load()
+            }
+        }
+    }
+
+    /// Stops a second tap from opening the sheet twice.
+    private var showingLimitedPicker = false
+
+    /// The screen on top right now, to show Apple's sheet from.
+    private static func topController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+        guard var top = window?.rootViewController else { return nil }
+        while let p = top.presentedViewController, !p.isBeingDismissed { top = p }
+        return top
     }
 }

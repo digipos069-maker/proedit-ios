@@ -228,9 +228,9 @@ private struct MediaCell: View {
     }
 
     /// Photos may call back twice (a quick blurry picture, then the sharp one).
-    private static func images(_ m: PHCachingImageManager, _ a: PHAsset, _ size: CGSize, _ opts: PHImageRequestOptions) -> AsyncStream<UIImage> {
+    nonisolated private static func images(_ m: PHCachingImageManager, _ a: PHAsset, _ size: CGSize, _ opts: PHImageRequestOptions) -> AsyncStream<UIImage> {
         AsyncStream { cont in
-            let id = m.requestImage(for: a, targetSize: size, contentMode: .aspectFill, options: opts) { img, info in
+            let id = m.requestImage(for: a, targetSize: size, contentMode: .aspectFill, options: opts) { @Sendable img, info in
                 if let img { cont.yield(img) }
                 let degraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
                 if !degraded { cont.finish() }
