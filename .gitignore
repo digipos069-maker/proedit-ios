@@ -1,0 +1,41 @@
+# Made by XcodeGen from project.yml (run `xcodegen` to make it again)
+ProEdit.xcodeproj/
+*.xcworkspace/
+
+# Xcode
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcresult
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# Signing and secrets (never push these)
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.certSigningRequest
+.env
+
+# Logs and OS files
+build.log
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# The copy archive (safe to delete)
+proedit-ios.tar.gz

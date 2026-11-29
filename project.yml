@@ -1,0 +1,68 @@
+# XcodeGen project. On a Mac: `brew install xcodegen`, then `xcodegen` in this folder.
+# It writes ProEdit.xcodeproj (not kept in git: it is made from this file).
+name: ProEdit
+options:
+  bundleIdPrefix: com.proedit
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""   # set your Apple team ID here (or pick it in Xcode > Signing)
+targets:
+  ProEdit:
+    type: application
+    platform: iOS
+    sources:
+      - path: ProEdit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.proedit.app
+        PRODUCT_NAME: ProEdit
+        TARGETED_DEVICE_FAMILY: "1"   # iPhone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+    info:
+      path: ProEdit/Info.plist
+      properties:
+        CFBundleDisplayName: ProEdit
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSupportsIndirectInputEvents: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        UIFileSharingEnabled: false
+        NSPhotoLibraryUsageDescription: ProEdit shows your videos and photos so you can pick clips.
+        NSPhotoLibraryAddUsageDescription: ProEdit saves your finished videos to Photos.
+        NSMicrophoneUsageDescription: ProEdit records your voice for voiceovers.
+        PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true
+  ProEditTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ProEditTests
+    dependencies:
+      - target: ProEdit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.proedit.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ProEdit:
+    build:
+      targets:
+        ProEdit: all
+        ProEditTests: [test]
+    test:
+      targets:
+        - ProEditTests
