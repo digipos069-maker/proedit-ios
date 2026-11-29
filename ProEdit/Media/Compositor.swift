@@ -97,7 +97,14 @@ final class ProCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     private let queue = DispatchQueue(label: "ProCompositor", qos: .userInteractive)
     private var cancelled = false
 
-    let sourcePixelBufferAttributes: [String: any Sendable]? = [
+    // Xcode 16 (Swift 6 compiler) uses `any Sendable` here, Xcode 15 uses `Any`. Both work.
+    #if compiler(>=6.0)
+    typealias Attributes = [String: any Sendable]
+    #else
+    typealias Attributes = [String: Any]
+    #endif
+
+    let sourcePixelBufferAttributes: Attributes? = [
         kCVPixelBufferPixelFormatTypeKey as String: [
             kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
             kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
@@ -106,7 +113,7 @@ final class ProCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         kCVPixelBufferMetalCompatibilityKey as String: true,
     ]
 
-    let requiredPixelBufferAttributesForRenderContext: [String: any Sendable] = [
+    let requiredPixelBufferAttributesForRenderContext: Attributes = [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
         kCVPixelBufferMetalCompatibilityKey as String: true,
         kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),

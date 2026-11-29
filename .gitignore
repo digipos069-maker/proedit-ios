@@ -1,6 +1,4 @@
-# Made by XcodeGen from project.yml (run `xcodegen` to make it again)
-ProEdit.xcodeproj/
-*.xcworkspace/
+# The Xcode project is kept in git; only per-user Xcode files are ignored.
 
 # Xcode
 DerivedData/
