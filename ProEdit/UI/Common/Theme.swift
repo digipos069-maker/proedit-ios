@@ -52,15 +52,15 @@ extension UIColor {
 
 /// Big coral button: the main action of a screen.
 struct CoralButtonStyle: ButtonStyle {
-    var height: CGFloat = 52
-    var radius: CGFloat = 16
+    var height: CGFloat = 46
+    var radius: CGFloat = 14
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 17, weight: .bold))
             .foregroundStyle(.white)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 14)
             .frame(minHeight: height)
             .background(Pro.coral.opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4))
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -69,12 +69,12 @@ struct CoralButtonStyle: ButtonStyle {
 
 /// Outlined button for second choices.
 struct OutlineButtonStyle: ButtonStyle {
-    var height: CGFloat = 44
+    var height: CGFloat = 38
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 15, weight: .medium))
             .foregroundStyle(.white)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .frame(minHeight: height)
             .background(configuration.isPressed ? Pro.panelRaised : .clear)
             .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
@@ -90,8 +90,8 @@ struct MessageBanner: View {
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 14))
             .padding(.horizontal, 24)
             .transition(.move(edge: .bottom).combined(with: .opacity))

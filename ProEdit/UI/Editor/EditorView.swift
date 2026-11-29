@@ -28,7 +28,7 @@ struct EditorView: View {
             }
         }
         .background(Pro.black.ignoresSafeArea())
-        // Panels slide up and down; the preview above grows and shrinks with them.
+        // Panels slide up and down over the timeline.
         .animation(.spring(response: 0.34, dampingFraction: 0.88), value: panelKey)
         .overlay(alignment: .bottom) {
             if let m = model.message { MessageBanner(text: m).padding(.bottom, 90) }
@@ -60,7 +60,7 @@ struct EditorView: View {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
             } label: {
-                Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
             }
             .accessibilityLabel("Back")
             Text(model.project?.name ?? "").font(.system(size: 17, weight: .semibold)).lineLimit(1)
@@ -70,13 +70,13 @@ struct EditorView: View {
                 model.pause()
                 router.path.append(.export(projectId))
             }
-            .buttonStyle(CoralButtonStyle(height: 40, radius: 12))
+            .buttonStyle(CoralButtonStyle(height: 34, radius: 10))
             .disabled(model.project?.clips.isEmpty != false || model.trim != nil || model.recording)
             .padding(.leading, 4)
             .padding(.trailing, 8)
         }
         .foregroundStyle(.white)
-        .frame(height: 60)
+        .frame(height: 50)
     }
 
     // MARK: Editor body
@@ -98,7 +98,9 @@ struct EditorView: View {
 
         playRow(project)
 
-        if trim == nil {
+        // Timeline and tool row stay put. Tool panels slide up over them (they never push the
+        // timeline or the video), like on Android.
+        VStack(spacing: 0) {
             TimelineRepresentable(project: project,
                                   playheadMs: model.playheadMs,
                                   selection: model.selection,
@@ -108,11 +110,19 @@ struct EditorView: View {
                                   onScrubEnd: model.scrubEnd,
                                   onTap: model.select)
                 .frame(height: TimelineRepresentable.height(for: project))
+            tools(model.selectedClip)
+                .id(model.selectedClipId == nil ? "tools" : "clipTools")
+                .transition(.opacity)
         }
-
-        bottom(project)
-            .id(panelKey)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+        .overlay(alignment: .bottom) {
+            if model.panel != .none {
+                panel(project)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .id(panelKey)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .zIndex(1)
     }
 
     /// Changes when a different panel (or tool row) shows, so it slides in and out.
@@ -162,8 +172,17 @@ struct EditorView: View {
 
     // MARK: Bottom: a panel, the clip tools, or the main tools
 
+    private func tools(_ clip: Clip?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(clip != nil ? "Clip selected. Choose a tool below." : "Drag the timeline to move. Tap a clip, text or sound to edit it.")
+                .font(.system(size: 13)).foregroundStyle(Pro.dim)
+                .padding(.horizontal, 12)
+            toolRow(clip)
+        }
+    }
+
     @ViewBuilder
-    private func bottom(_ project: Project) -> some View {
+    private func panel(_ project: Project) -> some View {
         let clip = model.selectedClip
         switch model.panel {
         case .trim:
@@ -191,12 +210,7 @@ struct EditorView: View {
         case .audio:
             if let a = model.selectedAudio { AudioPanel(track: a, model: model) }
         case .none:
-            VStack(alignment: .leading, spacing: 4) {
-                Text(clip != nil ? "Clip selected. Choose a tool below." : "Drag the timeline to move. Tap a clip, text or sound to edit it.")
-                    .font(.system(size: 13)).foregroundStyle(Pro.dim)
-                    .padding(.horizontal, 16)
-                toolRow(clip)
-            }
+            EmptyView()
         }
     }
 
@@ -238,8 +252,8 @@ struct EditorView: View {
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.vertical, 10)
+            .padding(.vertical, 6)
         }
-        .background(Pro.panel, in: UnevenRoundedCorners(radius: 20))
+        .background(Pro.panel, in: UnevenRoundedCorners(radius: 16))
     }
 }

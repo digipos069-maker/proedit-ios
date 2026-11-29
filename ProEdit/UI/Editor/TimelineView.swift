@@ -9,10 +9,10 @@ struct TimelineGeometry {
     let audioRows: Int
     let ruler: CGFloat = 18
     var clipTop: CGFloat { ruler + 6 }
-    let clipHeight: CGFloat = 60
-    let lane: CGFloat = 24
+    let clipHeight: CGFloat = 50
+    let lane: CGFloat = 20
     let laneGap: CGFloat = 4
-    var textTop: CGFloat { clipTop + clipHeight + 8 }
+    var textTop: CGFloat { clipTop + clipHeight + 6 }
     var audioTop: CGFloat { textTop + CGFloat(textRows) * (lane + laneGap) + (textRows > 0 ? 4 : 0) }
     var total: CGFloat { audioTop + CGFloat(audioRows) * (lane + laneGap) + 6 }
 

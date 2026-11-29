@@ -13,9 +13,9 @@ struct TrimPanel: View {
     @State private var startAt: (start: Int64, end: Int64, peek: Int64)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Trim clip").font(.system(size: 22, weight: .bold))
+                Text("Trim clip").font(.system(size: 19, weight: .bold))
                 Spacer()
                 DoneButton(action: model.finishTrim)
             }
@@ -29,7 +29,7 @@ struct TrimPanel: View {
             GeometryReader { geo in
                 strip(width: geo.size.width)
             }
-            .frame(height: 72)
+            .frame(height: 60)
             Text("Drag the yellow edges to cut the start or end").font(.system(size: 14)).foregroundStyle(Pro.dim)
             HStack {
                 Spacer()
@@ -41,8 +41,8 @@ struct TrimPanel: View {
                 Spacer()
             }
         }
-        .padding(16)
-        .background(Pro.panel, in: UnevenRoundedCorners(radius: 20))
+        .padding(12)
+        .background(Pro.panel, in: UnevenRoundedCorners(radius: 16))
     }
 
     private func label(_ title: String, _ value: String, _ align: HorizontalAlignment) -> some View {
@@ -58,7 +58,7 @@ struct TrimPanel: View {
         let xs = CGFloat(draft.startMs) / msPerPt
         let xe = CGFloat(draft.endMs) / msPerPt
         let px = CGFloat(draft.previewMs) / msPerPt
-        let h: CGFloat = 72
+        let h: CGFloat = 60
         let tileW = h * 16 / 9
         let tiles = Int(ceil(w / tileW))
         _ = model.thumbVersion // redraw when frames arrive
@@ -128,11 +128,11 @@ struct ToolButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 22))
+                Image(systemName: icon).font(.system(size: 20))
                 Text(label).font(.system(size: 12)).lineLimit(1)
             }
             .foregroundStyle(.white)
-            .frame(minWidth: 66, minHeight: 62)
+            .frame(minWidth: 58, minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

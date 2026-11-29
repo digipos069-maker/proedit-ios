@@ -69,7 +69,7 @@ struct HomeView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("ProEdit").font(.system(size: 22, weight: .bold)).foregroundStyle(Pro.homeText)
+                    Text("ProEdit").font(.system(size: 19, weight: .bold)).foregroundStyle(Pro.homeText)
                     Spacer()
                     Button { withAnimation(.easeInOut(duration: 0.22)) { tab = .me } } label: {
                         Image(systemName: "person.fill").foregroundStyle(Pro.homeText)
@@ -87,7 +87,7 @@ struct HomeView: View {
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 96)
+                    .frame(height: 84)
                     .background(Pro.coral, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -98,7 +98,7 @@ struct HomeView: View {
                 }
 
                 Text("Start from a template").font(.system(size: 16, weight: .bold)).foregroundStyle(Pro.homeText)
-                    .padding(.top, 20).padding(.bottom, 10)
+                    .padding(.top, 14).padding(.bottom, 10)
                 HStack(spacing: 10) {
                     ForEach(VideoTemplate.allCases) { t in
                         TemplateCard(template: t, height: 80) { onNewVideo(t) }
@@ -113,11 +113,11 @@ struct HomeView: View {
                             .font(.system(size: 13)).foregroundStyle(Pro.dim)
                     }
                 }
-                .padding(.top, 20).padding(.bottom, 10)
+                .padding(.top, 14).padding(.bottom, 10)
 
                 if model.projects.isEmpty {
                     Text("Your videos will show here. Tap New video to start.")
-                        .font(.system(size: 14)).foregroundStyle(Pro.dim).padding(.vertical, 12)
+                        .font(.system(size: 14)).foregroundStyle(Pro.dim).padding(.vertical, 8)
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 14) {
                     ForEach(shown) { p in
@@ -129,8 +129,8 @@ struct HomeView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
         }
     }
 
@@ -139,15 +139,15 @@ struct HomeView: View {
     private var templatesTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Templates").font(.system(size: 22, weight: .bold)).foregroundStyle(Pro.homeText)
+                Text("Templates").font(.system(size: 19, weight: .bold)).foregroundStyle(Pro.homeText)
                 Text("Pick a template, then choose your clips.").font(.system(size: 13)).foregroundStyle(Pro.dim)
                     .padding(.bottom, 4)
                 ForEach(VideoTemplate.allCases) { t in
                     TemplateCard(template: t, height: 150, subtitle: t.summary) { onNewVideo(t) }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
         }
     }
 
@@ -252,7 +252,7 @@ private struct MeTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Me").font(.system(size: 22, weight: .bold)).foregroundStyle(Pro.homeText)
+            Text("Me").font(.system(size: 19, weight: .bold)).foregroundStyle(Pro.homeText)
             HStack(spacing: 14) {
                 Image(systemName: "person.fill").font(.system(size: 28)).foregroundStyle(Pro.homeText)
                     .frame(width: 56, height: 56).background(Pro.card, in: Circle())
@@ -261,19 +261,19 @@ private struct MeTab: View {
                     Text("Version \(version)").font(.system(size: 13)).foregroundStyle(Pro.dim)
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 16)
             Button("Clear thumbnail cache") {
                 let bytes = model.clearThumbnailCache()
                 message = "Thumbnail cache cleared (\(bytes / 1024) KB)."
             }
             .buttonStyle(OutlineButtonStyle())
-            .padding(.top, 28)
+            .padding(.top, 18)
             Text(message ?? "Thumbnails are made again when you open a video.")
                 .font(.system(size: 13)).foregroundStyle(Pro.dim).padding(.top, 8)
             Spacer()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
     }
 }

@@ -20,10 +20,10 @@ struct PickClipsView: View {
         VStack(spacing: 0) {
             HStack {
                 Button(action: onBack) {
-                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                    Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Back")
-                Text("Choose clips").font(.system(size: 22, weight: .bold))
+                Text("Choose clips").font(.system(size: 19, weight: .bold))
                 Spacer()
                 Button { browsing = true } label: {
                     Label("Browse files", systemImage: "folder").font(.system(size: 15, weight: .medium))
@@ -31,7 +31,7 @@ struct PickClipsView: View {
                 .padding(.trailing, 12)
             }
             .foregroundStyle(.white)
-            .frame(height: 60)
+            .frame(height: 50)
 
             HStack(spacing: 8) {
                 ForEach(PickTab.allCases, id: \.self) { t in
@@ -47,7 +47,7 @@ struct PickClipsView: View {
                 }
                 Spacer()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.vertical, 4)
 
             ZStack(alignment: .bottom) {
@@ -92,7 +92,7 @@ struct PickClipsView: View {
                 ProgressView().tint(Pro.coral).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.shown.isEmpty {
                 Text("Nothing here yet. Tap Browse files to look in Files or iCloud Drive.")
-                    .foregroundStyle(Pro.dim).multilineTextAlignment(.center).padding(32)
+                    .foregroundStyle(Pro.dim).multilineTextAlignment(.center).padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 grid
@@ -124,7 +124,7 @@ struct PickClipsView: View {
             Button("Browse files instead") { browsing = true }
                 .buttonStyle(OutlineButtonStyle())
         }
-        .padding(32)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -144,8 +144,8 @@ struct PickClipsView: View {
             .buttonStyle(CoralButtonStyle())
             .disabled(model.picked.isEmpty)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .background(Pro.panel.ignoresSafeArea(edges: .bottom))
     }
 

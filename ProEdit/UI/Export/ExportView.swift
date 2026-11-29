@@ -27,12 +27,12 @@ struct ExportView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Button(action: leave) {
-                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).frame(width: 48, height: 48)
+                    Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Back to editor")
-                Text("Save video").font(.system(size: 22, weight: .bold))
+                Text("Save video").font(.system(size: 19, weight: .bold))
             }
-            .frame(height: 60)
+            .frame(height: 50)
 
             ZStack(alignment: .top) {
                 switch exporter.phase {
@@ -49,7 +49,7 @@ struct ExportView: View {
             .animation(.easeInOut(duration: 0.3), value: phaseKind)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Pro.black.ignoresSafeArea())
         .onAppear { project = ProjectStore.shared.load(projectId) }
@@ -74,35 +74,35 @@ struct ExportView: View {
     private var options: some View {
         VStack(alignment: .leading, spacing: 0) {
             if case .failed(let msg) = exporter.phase {
-                Text(msg).foregroundStyle(Pro.coral).padding(.vertical, 12)
+                Text(msg).foregroundStyle(Pro.coral).padding(.vertical, 8)
             }
             optionGroup("Quality", [(720, "720p"), (1080, "1080p"), (2160, "4K")], selected: $shortSide)
                 .padding(.top, 16)
             optionGroup("Smoothness", [(24, "24 fps"), (30, "30 fps"), (60, "60 fps")], selected: $fps)
-                .padding(.top, 24)
+                .padding(.top, 16)
             if shortSide >= 2160 || fps >= 60 {
                 Text("4K and 60 fps need a newer iPhone and take longer. 60 fps only helps if your clips were filmed at 60 fps.")
                     .font(.system(size: 13)).foregroundStyle(Pro.dim).padding(.top, 8)
             }
             Text("File size about \(settings.estimateSizeMb(durationMs: project?.durationMs ?? 0)) MB")
-                .foregroundStyle(Pro.dim).padding(.top, 24)
+                .foregroundStyle(Pro.dim).padding(.top, 16)
             Spacer()
             Button {
                 if let project { exporter.start(project, settings: settings) }
             } label: {
                 Text("Save").font(.system(size: 20, weight: .bold)).frame(maxWidth: .infinity)
             }
-            .buttonStyle(CoralButtonStyle(height: 60, radius: 18))
+            .buttonStyle(CoralButtonStyle(height: 50, radius: 16))
             .disabled(project == nil)
             Button {
                 if let project { exporter.start(project, settings: settings) { url in shareURL = url } }
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up").font(.system(size: 18)).frame(maxWidth: .infinity)
             }
-            .buttonStyle(OutlineButtonStyle(height: 56))
+            .buttonStyle(OutlineButtonStyle(height: 46))
             .disabled(project == nil)
             .padding(.top, 12)
-            .padding(.bottom, 20)
+            .padding(.bottom, 12)
         }
     }
 
@@ -115,7 +115,7 @@ struct ExportView: View {
                     let on = value == selected.wrappedValue
                     Button { selected.wrappedValue = value } label: {
                         Text(label).font(.system(size: 17, weight: on ? .bold : .regular)).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity).frame(height: 56)
+                            .frame(maxWidth: .infinity).frame(height: 46)
                             .background(on ? Pro.yellow.opacity(0.15) : Pro.panel, in: RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? Pro.yellow : .clear, lineWidth: 2))
                     }
@@ -138,31 +138,31 @@ struct ExportView: View {
             }
             .frame(width: 180, height: 180)
             .padding(.bottom, 16)
-            Text("\(step)...").font(.system(size: 22, weight: .bold))
+            Text("\(step)...").font(.system(size: 19, weight: .bold))
             Text(left.map(formatTimeLeft) ?? "working out the time left").foregroundStyle(Pro.dim)
-            Button("Stop", action: exporter.cancel).buttonStyle(OutlineButtonStyle(height: 52)).padding(.top, 24)
+            Button("Stop", action: exporter.cancel).buttonStyle(OutlineButtonStyle(height: 44)).padding(.top, 16)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 64)
+        .padding(.top, 40)
     }
 
     private func done(_ url: URL) -> some View {
         VStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 96)).foregroundStyle(Pro.green)
-            Text("Saved to Photos").font(.system(size: 22, weight: .bold)).padding(.top, 8)
+            Text("Saved to Photos").font(.system(size: 19, weight: .bold)).padding(.top, 8)
             Text("Find it in Photos > Recents").foregroundStyle(Pro.dim)
             Button { shareURL = url } label: {
                 Label("Share", systemImage: "square.and.arrow.up").font(.system(size: 20, weight: .bold)).frame(maxWidth: .infinity)
             }
-            .buttonStyle(CoralButtonStyle(height: 60, radius: 18))
-            .padding(.top, 24)
+            .buttonStyle(CoralButtonStyle(height: 50, radius: 16))
+            .padding(.top, 16)
             Button(action: leave) {
                 Text("Back to editor").font(.system(size: 18)).frame(maxWidth: .infinity)
             }
-            .buttonStyle(OutlineButtonStyle(height: 56))
+            .buttonStyle(OutlineButtonStyle(height: 46))
             .padding(.top, 4)
         }
-        .padding(.top, 64)
+        .padding(.top, 40)
     }
 }
 

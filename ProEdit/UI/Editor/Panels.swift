@@ -11,18 +11,18 @@ struct PanelScaffold<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(title).font(.system(size: 22, weight: .bold)).lineLimit(1)
+                Text(title).font(.system(size: 19, weight: .bold)).lineLimit(1)
                 Spacer()
                 DoneButton(action: onDone)
             }
             content()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Pro.panel, in: UnevenRoundedCorners(radius: 20))
+        .background(Pro.panel, in: UnevenRoundedCorners(radius: 16))
     }
 }
 
@@ -32,11 +32,11 @@ struct DoneButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "checkmark")
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.black)
-                .frame(width: 40, height: 40)
+                .frame(width: 32, height: 32)
                 .background(Pro.green, in: Circle())
-                .frame(width: 48, height: 48)
+                .frame(width: 40, height: 40)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -63,8 +63,8 @@ struct Choice: View {
             Text(label)
                 .font(.system(size: 15, weight: selected ? .bold : .regular))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
+                .padding(.horizontal, 12)
+                .frame(height: 38)
                 .background(selected ? Pro.yellow.opacity(0.18) : Pro.panelRaised, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? Pro.yellow : .clear, lineWidth: 2))
         }
@@ -95,13 +95,10 @@ struct LabeledSlider: View {
             HStack {
                 Text(label).foregroundStyle(Pro.dim)
                 Spacer()
-                Text(valueText).bold()
+                Text(valueText).fontWeight(.semibold).monospacedDigit()
             }
-            .font(.system(size: 15))
-            Slider(value: Binding(get: { value.clamped(range.lowerBound, range.upperBound) }, set: onChange),
-                   in: range,
-                   onEditingChanged: { editing in if !editing { onDone() } })
-                .tint(Pro.yellow)
+            .font(.system(size: 13))
+            SlideLine(value: value, range: range, onChange: onChange, onDone: onDone)
         }
     }
 }
@@ -298,7 +295,7 @@ struct EffectsPanel: View {
                         Text(t.rawValue)
                             .font(.system(size: 14, weight: t == tab ? .bold : .regular))
                             .foregroundStyle(t == tab ? Color.black : .white)
-                            .padding(.horizontal, 16).frame(height: 36)
+                            .padding(.horizontal, 12).frame(height: 36)
                             .background(t == tab ? Color.white : Pro.panelRaised, in: Capsule())
                     }
                     .buttonStyle(.plain)
