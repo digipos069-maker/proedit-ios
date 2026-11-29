@@ -77,8 +77,14 @@ final class PreviewEngine {
     func show(_ project: Project, atMs: Int64) {
         let key = Self.structure(of: project)
         if key == builtKey, let context {
+            // Titles and stickers are drawn by the screen on top of the video, not in the video.
+            // When only they changed, the video frame stays the same: skip the redraw.
+            var before = context.project
+            var after = project
+            before.texts = []
+            after.texts = []
             context.project = project
-            redraw()
+            if before != after { redraw() }
             return
         }
         rebuild(project, key: key, atMs: atMs)

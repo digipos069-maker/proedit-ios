@@ -69,53 +69,114 @@ private struct PositionedText: View {
     let onMove: (String, Float, Float, Float) -> Void
     let onMoveEnd: () -> Void
 
-    @State private var dragStart: (x: Float, y: Float)?
-    @State private var pinchStart: Float?
+    /// While a finger is down the text moves only here, on screen. The project is changed once,
+    /// when the finger lifts. That keeps the drag smooth and stops a second copy from showing.
+    @State private var drag: CGSize = .zero
+    @State private var pinch: CGFloat = 1
+    @State private var active = false
+    // Drag and pinch can end at different times. These remember what was already saved,
+    // so the finger that is still down does not move the text twice.
+    @State private var dragging = false
+    @State private var lastDrag: CGSize = .zero
+    @State private var savedDrag: CGSize = .zero
+    @State private var pinching = false
+    @State private var lastPinch: CGFloat = 1
+    @State private var savedPinch: CGFloat = 1
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         if let img = TextRenderer.image(for: item, frame: frame, scale: displayScale) {
+            let pos = livePosition
             Image(uiImage: img)
                 .overlay {
                     if selected {
-                        RoundedRectangle(cornerRadius: 4).stroke(Pro.yellow, lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 4).stroke(Pro.yellow, lineWidth: 1.5 / pinch)
                             .padding(img.size.height * 0.12)
                     }
                 }
+                .scaleEffect(pinch)
                 .contentShape(Rectangle())
-                .gesture(drag.simultaneously(with: pinch))
+                .gesture(dragGesture.simultaneously(with: pinchGesture))
                 // Double tap opens the Text tool; one tap only selects.
                 .onTapGesture(count: 2) { onDoubleTap(item.id) }
                 .onTapGesture { onTap(item.id) }
-                .position(x: CGFloat(item.x) * frame.width, y: CGFloat(item.y) * frame.height)
+                .position(x: pos.x, y: pos.y)
+                // Follow the finger exactly, with no animation lag.
+                .transaction { $0.animation = nil }
         }
     }
 
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 4)
+    private var livePosition: CGPoint {
+        let p = clampedXY
+        return CGPoint(x: CGFloat(p.x) * frame.width, y: CGFloat(p.y) * frame.height)
+    }
+
+    private var clampedXY: (x: Float, y: Float) {
+        guard frame.width > 0, frame.height > 0 else { return (item.x, item.y) }
+        let x = (item.x + Float(drag.width / frame.width)).clamped(0.02, 0.98)
+        let y = (item.y + Float(drag.height / frame.height)).clamped(0.02, 0.98)
+        return (x, y)
+    }
+
+    private var liveSize: Float { (item.size * Float(pinch)).clamped(0.02, 0.4) }
+
+    private func begin() {
+        if !active {
+            active = true
+            if !selected { onTap(item.id) }
+        }
+    }
+
+    private func finish() {
+        // Wait until both fingers are done, then save once.
+        let p = clampedXY
+        let size = liveSize
+        onMove(item.id, p.x, p.y, size)
+        onMoveEnd()
+        var t = Transaction()
+        t.animation = nil
+        withTransaction(t) {
+            drag = .zero
+            pinch = 1
+        }
+        savedDrag = dragging ? lastDrag : .zero
+        savedPinch = pinching ? lastPinch : 1
+        active = false
+    }
+
+    private var dragGesture: some Gesture {
+        // Global space: the text moves under the finger, so local space would make it shake.
+        DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged { v in
-                let start = dragStart ?? (item.x, item.y)
-                if dragStart == nil { dragStart = start }
-                let x = (start.x + Float(v.translation.width / frame.width)).clamped(0.02, 0.98)
-                let y = (start.y + Float(v.translation.height / frame.height)).clamped(0.02, 0.98)
-                onMove(item.id, x, y, item.size)
+                begin()
+                dragging = true
+                lastDrag = v.translation
+                drag = CGSize(width: v.translation.width - savedDrag.width, height: v.translation.height - savedDrag.height)
             }
-            .onEnded { _ in
-                dragStart = nil
-                onMoveEnd()
+            .onEnded { v in
+                lastDrag = v.translation
+                drag = CGSize(width: v.translation.width - savedDrag.width, height: v.translation.height - savedDrag.height)
+                dragging = false
+                finish()
+                savedDrag = .zero
             }
     }
 
-    private var pinch: some Gesture {
+    private var pinchGesture: some Gesture {
         MagnificationGesture()
             .onChanged { scale in
-                let start = pinchStart ?? item.size
-                if pinchStart == nil { pinchStart = start }
-                onMove(item.id, item.x, item.y, (start * Float(scale)).clamped(0.02, 0.4))
+                begin()
+                pinching = true
+                lastPinch = scale
+                let rel = savedPinch > 0 ? scale / savedPinch : scale
+                // Keep the live size inside the same limits the saved size uses.
+                let target = (item.size * Float(rel)).clamped(0.02, 0.4)
+                pinch = item.size > 0 ? CGFloat(target / item.size) : 1
             }
             .onEnded { _ in
-                pinchStart = nil
-                onMoveEnd()
+                pinching = false
+                if active { finish() }
+                savedPinch = 1
             }
     }
 }
