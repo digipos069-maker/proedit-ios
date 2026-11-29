@@ -248,6 +248,9 @@
 /* Begin XCBuildConfiguration section */
 		0A959A81E968FF02B5EC0CD7 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.proedit.app.tests;
@@ -275,6 +278,12 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.proedit.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				ENABLE_PREVIEWS = YES;
 			}; name = Debug; };
@@ -298,6 +307,12 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.proedit.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				ENABLE_PREVIEWS = YES;
 			}; name = Release; };
@@ -342,6 +357,9 @@
 			}; name = Release; };
 		F4D9F12111310E0EDA091C0A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.proedit.app.tests;
