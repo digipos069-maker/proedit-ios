@@ -167,6 +167,8 @@ struct PickClipsView: View {
     }
 }
 
+// MARK: - Media Cell
+
 private struct MediaCell: View {
     let entry: MediaEntry
     let order: Int?

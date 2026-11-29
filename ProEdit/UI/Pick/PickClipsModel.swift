@@ -1,5 +1,5 @@
 import Photos
-import PhotosUI
+import PhotosUI  // Required: presentLimitedLibraryPicker(from:) lives in PhotosUI.
 import UIKit
 
 struct MediaEntry: Identifiable, Equatable {
@@ -111,17 +111,33 @@ final class PickClipsModel: NSObject, ObservableObject, PHPhotoLibraryChangeObse
 
     var pickedMedia: [PickedMedia] { picked.map { PickedMedia(uri: $0.uri, isImage: !$0.isVideo) } }
 
-    /// "Choose more" for limited access: Apple's own sheet to add items.
+    // MARK: - Choose more (limited access)
+
+    /// "Choose more" for limited access: Apple's own sheet to let the user
+    /// grant the app access to additional photos/videos.
     func chooseMore() {
-        guard !showingLimitedPicker, let top = Self.topController() else { return }
+        guard !showingLimitedPicker else { return }
         showingLimitedPicker = true
-        // Photos calls back on a background thread, so hop to the main thread before touching the model.
-        PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: top) { @Sendable _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
+
+        // Defer out of the SwiftUI button-action callback to avoid presenting
+        // during a view update, and present from the topmost active UIViewController.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            guard let top = Self.topController(), top.view.window != nil else {
                 self.showingLimitedPicker = false
-                self.updateAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
-                self.load()
+                return
+            }
+            // Ensure PhotosUI is linked so PHPhotoLibrary's Objective-C category
+            // (presentLimitedLibraryPickerFromViewController:completionHandler:) is loaded at runtime.
+            _ = PHPickerConfiguration(photoLibrary: .shared())
+            // Photos calls back on a background thread, so hop to the main thread before touching the model.
+            PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: top) { @Sendable _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.showingLimitedPicker = false
+                    self.updateAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+                    self.load()
+                }
             }
         }
     }
