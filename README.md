@@ -51,7 +51,11 @@ Use a real iPhone to judge speed. The simulator is slow at video.
 - **8 filters** with strength, and **Adjust** (brightness, contrast, saturation, warmth).
   "Use on all clips".
 - **Speed** 0.25x to 4x (voices keep their pitch), **volume** 0 to 200% and mute.
+- **Effects** with two tabs: **Video effects** (Zoom in, Shake) and **Body effects**
+  (Background blur, Color pop, using Apple's Vision to find the person). Strength slider and
+  "Use on all clips".
 - **Rotate** and **flip**.
+- Smooth animations: pages slide in and out, Home tabs fade, tool panels slide up and down.
 - **Transitions**: fade and flash.
 - **Music** (from Files) and **voiceover** recording, with volume, fade in/out and start point.
 - **Canvas**: Original, 9:16, 16:9, 1:1, 4:5.

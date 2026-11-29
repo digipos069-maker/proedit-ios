@@ -241,6 +241,7 @@ final class TimelineUIView: UIView {
             var badges: [String] = []
             if clip.speed != 1 { badges.append(formatSpeed(clip.speed)) }
             if clip.volume == 0 && !clip.isImage { badges.append("Muted") }
+            if clip.hasEffect { badges.append("FX") }
             if !badges.isEmpty { drawChip(badges.joined(separator: "  "), at: CGPoint(x: x0 + 4, y: top + 4), maxW: x1 - x0 - 8) }
             ctx.restoreGState()
 

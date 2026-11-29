@@ -22,6 +22,7 @@ struct ProEditApp: App {
 }
 
 enum Route: Hashable {
+    case pick(VideoTemplate?)
     case editor(String)
     case export(String)
 }
@@ -37,25 +38,28 @@ struct PickedMedia: Hashable {
     let isImage: Bool
 }
 
-/// "New video" was tapped (maybe from a template).
-struct PickRequest: Identifiable {
-    let id = UUID()
-    let template: VideoTemplate?
-}
-
 struct RootView: View {
     @EnvironmentObject private var router: AppRouter
     @StateObject private var home = HomeModel()
-    @State private var picking: PickRequest?
 
     var body: some View {
         NavigationStack(path: $router.path) {
             HomeView(model: home,
-                     onNewVideo: { picking = PickRequest(template: $0) },
+                     onNewVideo: { router.path.append(.pick($0)) },
                      onOpenProject: { router.path.append(.editor($0)) })
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
+                    case .pick(let template):
+                        // Pages slide in from the right and back out (the system push).
+                        PickClipsView(nextLabel: "Next", onBack: { router.path.removeLast() }, onPicked: { items in
+                            home.createProject(items, template: template) { id in
+                                // Swap Choose clips for the editor, so Back goes to Home.
+                                router.path = [.editor(id)]
+                            }
+                        })
+                        .overlay { if home.creating { CreatingOverlay() } }
+                        .toolbar(.hidden, for: .navigationBar)
                     case .editor(let id):
                         EditorView(projectId: id)
                             .toolbar(.hidden, for: .navigationBar)
@@ -65,14 +69,21 @@ struct RootView: View {
                     }
                 }
         }
-        .fullScreenCover(item: $picking) { req in
-            PickClipsView(nextLabel: "Next", onBack: { picking = nil }, onPicked: { items in
-                picking = nil
-                home.createProject(items, template: req.template) { id in router.path.append(.editor(id)) }
-            })
-        }
         .onChange(of: router.path) { path in
             if path.isEmpty { home.refresh() }
         }
+    }
+}
+
+struct CreatingOverlay: View {
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6).ignoresSafeArea()
+            VStack(spacing: 12) {
+                ProgressView().tint(Pro.coral).scaleEffect(1.4)
+                Text("Getting your clips ready...").foregroundStyle(Pro.homeText)
+            }
+        }
+        .transition(.opacity)
     }
 }

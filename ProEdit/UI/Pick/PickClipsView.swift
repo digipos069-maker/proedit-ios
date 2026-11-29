@@ -35,7 +35,7 @@ struct PickClipsView: View {
 
             HStack(spacing: 8) {
                 ForEach(PickTab.allCases, id: \.self) { t in
-                    Button { model.tab = t } label: {
+                    Button { withAnimation(.easeInOut(duration: 0.2)) { model.tab = t } } label: {
                         Text(t.rawValue)
                             .font(.system(size: 15, weight: t == model.tab ? .bold : .regular))
                             .foregroundStyle(t == model.tab ? Color.black : .white)
@@ -196,9 +196,15 @@ private struct MediaCell: View {
                 ZStack {
                     Circle().fill(order != nil ? Pro.yellow : Color.black.opacity(0.3))
                     Circle().stroke(Color.white, lineWidth: 2)
-                    if let order { Text("\(order + 1)").font(.system(size: 13, weight: .bold)).foregroundStyle(.black) }
+                    if let order {
+                        Text("\(order + 1)").font(.system(size: 13, weight: .bold)).foregroundStyle(.black)
+                            .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    }
                 }
                 .frame(width: 26, height: 26)
+                .scaleEffect(order != nil ? 1.08 : 1)
+                // The number pops in when a clip is picked.
+                .animation(.spring(response: 0.28, dampingFraction: 0.55), value: order)
                 .padding(6)
             }
             .overlay {

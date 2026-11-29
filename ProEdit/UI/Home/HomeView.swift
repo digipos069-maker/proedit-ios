@@ -38,23 +38,18 @@ struct HomeView: View {
         ZStack {
             Pro.black.ignoresSafeArea()
             VStack(spacing: 0) {
-                Group {
+                ZStack {
                     switch tab {
-                    case .home: homeTab
-                    case .templates: templatesTab
-                    case .me: MeTab(model: model)
+                    case .home: homeTab.transition(.opacity)
+                    case .templates: templatesTab.transition(.opacity)
+                    case .me: MeTab(model: model).transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.22), value: tab)
                 bottomTabs
             }
-            if model.creating {
-                Color.black.opacity(0.6).ignoresSafeArea()
-                VStack(spacing: 12) {
-                    ProgressView().tint(Pro.coral).scaleEffect(1.4)
-                    Text("Getting your clips ready...").foregroundStyle(Pro.homeText)
-                }
-            }
+            if model.creating { CreatingOverlay() }
         }
         .alert(item: $toDelete) { p in
             Alert(title: Text("Delete \"\(p.name)\"?"),
@@ -76,7 +71,7 @@ struct HomeView: View {
                 HStack {
                     Text("ProEdit").font(.system(size: 22, weight: .bold)).foregroundStyle(Pro.homeText)
                     Spacer()
-                    Button { tab = .me } label: {
+                    Button { withAnimation(.easeInOut(duration: 0.22)) { tab = .me } } label: {
                         Image(systemName: "person.fill").foregroundStyle(Pro.homeText)
                             .frame(width: 40, height: 40).background(Pro.card, in: Circle())
                     }
@@ -161,7 +156,7 @@ struct HomeView: View {
     private var bottomTabs: some View {
         HStack {
             ForEach(HomeTab.allCases, id: \.self) { t in
-                Button { tab = t } label: {
+                Button { withAnimation(.easeInOut(duration: 0.22)) { tab = t } } label: {
                     VStack(spacing: 2) {
                         Image(systemName: t.icon).font(.system(size: 20))
                         Text(t.rawValue).font(.system(size: 12))

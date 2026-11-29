@@ -55,6 +55,46 @@ enum Transition: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Moving-camera looks, worked out from time alone (see EffectMath).
+enum VideoEffectId: String, Codable, CaseIterable, Identifiable {
+    case none, zoomIn, shake
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .none: return "None"
+        case .zoomIn: return "Zoom in"
+        case .shake: return "Shake"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .none: return "circle.slash"
+        case .zoomIn: return "plus.magnifyingglass"
+        case .shake: return "waveform.path"
+        }
+    }
+}
+
+/// Looks that follow the person in the video (the person is found in each frame with Vision).
+enum BodyEffectId: String, Codable, CaseIterable, Identifiable {
+    case none, backgroundBlur, colorPop
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .none: return "None"
+        case .backgroundBlur: return "Background blur"
+        case .colorPop: return "Color pop"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .none: return "circle.slash"
+        case .backgroundBlur: return "person.and.background.dotted"
+        case .colorPop: return "person.crop.rectangle.fill"
+        }
+    }
+}
+
 /// Color look of a clip: a filter preset plus manual adjustments. All run as one GPU color matrix.
 struct ColorSettings: Codable, Equatable, Hashable {
     var preset: FilterPreset = .original
@@ -94,6 +134,14 @@ struct Clip: Codable, Equatable, Identifiable {
     var transitionIn: Transition = .none
     /// A photo shown for durationMs. Its "source" is imageMaxMs long so it can be made longer.
     var isImage: Bool = false
+    /// Moving-camera look (zoom in, shake).
+    var videoEffect: VideoEffectId = .none
+    /// Look that follows the person (background blur, color pop).
+    var bodyEffect: BodyEffectId = .none
+    /// 0...1, shared by the clip's video and body effect.
+    var effectStrength: Float = 0.7
+
+    var hasEffect: Bool { videoEffect != .none || bodyEffect != .none }
 
     init(id: String = newId(), uri: String, sourceDurationMs: Int64, startMs: Int64 = 0, endMs: Int64? = nil,
          width: Int = 0, height: Int = 0, isImage: Bool = false) {
@@ -341,6 +389,9 @@ extension Clip {
         flipH = c.value(.flipH, false)
         transitionIn = c.value(.transitionIn, Transition.none)
         isImage = c.value(.isImage, false)
+        videoEffect = c.value(.videoEffect, VideoEffectId.none)
+        bodyEffect = c.value(.bodyEffect, BodyEffectId.none)
+        effectStrength = c.value(.effectStrength, 0.7)
     }
 }
 

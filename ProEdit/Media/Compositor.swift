@@ -2,6 +2,7 @@ import AVFoundation
 import CoreImage
 import Metal
 import UIKit
+import Vision
 
 /// Shared state for one built composition. The preview changes `project` live (colors, rotation,
 /// flip, transitions) without rebuilding anything; the next frame picks it up.
@@ -170,6 +171,11 @@ final class ProCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         if clip.flipH { img = Self.upright(img, .upMirrored) }
 
+        // Body effects: find the person, then change only the background.
+        if clip.bodyEffect != .none, clip.effectStrength > 0 {
+            img = BodyEffects.apply(clip.bodyEffect, strength: clip.effectStrength, to: img, quality: ctx.drawTexts ? .balanced : .fast)
+        }
+
         // Color look and transition fade, as one matrix.
         let fade = project.transitionFade(ms)
         let matrix = ColorMath.withFade(ColorMath.forSettings(clip.color), factor: fade.factor, toWhite: fade.white)
@@ -184,6 +190,21 @@ final class ProCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let moved = img.extent
             img = img.transformed(by: CGAffineTransform(translationX: (size.width - w) / 2 - moved.minX, y: (size.height - h) / 2 - moved.minY))
         }
+        // Video effects (zoom in, shake) move the fitted picture inside the frame.
+        if clip.videoEffect != .none {
+            let inClip = Int64(((request.compositionTime - instr.timeRange.start).seconds * 1000).rounded())
+            let t = EffectMath.transform(clip.videoEffect, strength: clip.effectStrength, timeMs: inClip, durationMs: clip.durationMs)
+            if !t.isIdentity {
+                let cx = size.width / 2, cy = size.height / 2
+                // Core Image's y axis points up, so "down" and "clockwise" flip sign.
+                let m = CGAffineTransform(translationX: -cx, y: -cy)
+                    .concatenating(CGAffineTransform(scaleX: CGFloat(t.scale), y: CGFloat(t.scale)))
+                    .concatenating(CGAffineTransform(rotationAngle: -CGFloat(t.rotationDeg) * .pi / 180))
+                    .concatenating(CGAffineTransform(translationX: cx + CGFloat(t.translateX) * size.width,
+                                                     y: cy - CGFloat(t.translateY) * size.height))
+                img = img.transformed(by: m)
+            }
+        }
         var result = img.composited(over: black)
 
         if ctx.drawTexts, let overlay = ctx.textOverlay(project: project, atMs: ms) {
@@ -197,5 +218,53 @@ final class ProCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         if o == .up { return image }
         let turned = image.oriented(o)
         return turned.transformed(by: CGAffineTransform(translationX: -turned.extent.minX, y: -turned.extent.minY))
+    }
+}
+
+/// Background blur and color pop. Apple's Vision finds the person in each frame and gives a
+/// soft mask; the person stays as they are and only the background changes.
+enum BodyEffects {
+    private static let lock = NSLock()
+    private static var requests: [VNGeneratePersonSegmentationRequest.QualityLevel: VNGeneratePersonSegmentationRequest] = [:]
+
+    static func mask(for image: CIImage, quality: VNGeneratePersonSegmentationRequest.QualityLevel) -> CIImage? {
+        lock.lock(); defer { lock.unlock() }
+        let req: VNGeneratePersonSegmentationRequest
+        if let r = requests[quality] {
+            req = r
+        } else {
+            req = VNGeneratePersonSegmentationRequest()
+            req.qualityLevel = quality
+            req.outputPixelFormat = kCVPixelFormatType_OneComponent8
+            requests[quality] = req
+        }
+        let handler = VNImageRequestHandler(ciImage: image, options: [:])
+        guard (try? handler.perform([req])) != nil, let buffer = req.results?.first?.pixelBuffer else { return nil }
+        let m = CIImage(cvPixelBuffer: buffer)
+        let e = image.extent
+        return m.transformed(by: CGAffineTransform(scaleX: e.width / m.extent.width, y: e.height / m.extent.height))
+            .transformed(by: CGAffineTransform(translationX: e.minX, y: e.minY))
+    }
+
+    static func apply(_ effect: BodyEffectId, strength: Float, to image: CIImage,
+                      quality: VNGeneratePersonSegmentationRequest.QualityLevel) -> CIImage {
+        guard effect != .none, let mask = mask(for: image, quality: quality) else { return image }
+        let s = CGFloat(strength.clamped(0, 1))
+        let e = image.extent
+        let background: CIImage
+        switch effect {
+        case .none:
+            return image
+        case .backgroundBlur:
+            // Blur size follows the picture size, so preview and export look the same.
+            let radius = max(e.width, e.height) * 0.025 * s
+            background = image.clampedToExtent().applyingGaussianBlur(sigma: Double(radius)).cropped(to: e)
+        case .colorPop:
+            background = image.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1 - s])
+        }
+        return image.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: background,
+            kCIInputMaskImageKey: mask,
+        ]).cropped(to: e)
     }
 }

@@ -17,11 +17,7 @@ struct TrimPanel: View {
             HStack {
                 Text("Trim clip").font(.system(size: 22, weight: .bold))
                 Spacer()
-                Button(action: model.finishTrim) {
-                    Text("Done").font(.system(size: 16, weight: .bold)).foregroundStyle(.black)
-                        .padding(.horizontal, 20).frame(height: 44)
-                        .background(Pro.green, in: Capsule())
-                }
+                DoneButton(action: model.finishTrim)
             }
             HStack {
                 label("Start", formatPrecise(draft.startMs), .leading)

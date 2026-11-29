@@ -15,11 +15,7 @@ struct PanelScaffold<Content: View>: View {
             HStack {
                 Text(title).font(.system(size: 22, weight: .bold)).lineLimit(1)
                 Spacer()
-                Button(action: onDone) {
-                    Text("Done").font(.system(size: 16, weight: .bold)).foregroundStyle(.black)
-                        .padding(.horizontal, 20).frame(height: 44)
-                        .background(Pro.green, in: Capsule())
-                }
+                DoneButton(action: onDone)
             }
             content()
         }
@@ -27,6 +23,24 @@ struct PanelScaffold<Content: View>: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Pro.panel, in: UnevenRoundedCorners(radius: 20))
+    }
+}
+
+/// Done: a small green check, no words.
+struct DoneButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 40, height: 40)
+                .background(Pro.green, in: Circle())
+                .frame(width: 48, height: 48)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Done")
     }
 }
 
@@ -262,6 +276,92 @@ struct AdjustPanel: View {
                 Button("Use on all clips", action: model.colorOnAllClips).buttonStyle(OutlineButtonStyle())
             }
         }
+    }
+}
+
+// MARK: Effects
+
+private enum EffectsTab: String, CaseIterable { case video = "Video effects", body = "Body effects" }
+
+struct EffectsPanel: View {
+    let clip: Clip
+    @ObservedObject var model: EditorModel
+    @State private var tab: EffectsTab = .video
+
+    var body: some View {
+        PanelScaffold(title: "Effects", onDone: model.closePanel) {
+            HStack(spacing: 8) {
+                ForEach(EffectsTab.allCases, id: \.self) { t in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { tab = t }
+                    } label: {
+                        Text(t.rawValue)
+                            .font(.system(size: 14, weight: t == tab ? .bold : .regular))
+                            .foregroundStyle(t == tab ? Color.black : .white)
+                            .padding(.horizontal, 16).frame(height: 36)
+                            .background(t == tab ? Color.white : Pro.panelRaised, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Group {
+                switch tab {
+                case .video:
+                    HStack(spacing: 10) {
+                        ForEach(VideoEffectId.allCases) { e in
+                            EffectTile(icon: e.icon, label: e.label, selected: clip.videoEffect == e) {
+                                model.setVideoEffectLive(e)
+                                model.commitLive()
+                            }
+                        }
+                    }
+                case .body:
+                    HStack(spacing: 10) {
+                        ForEach(BodyEffectId.allCases) { e in
+                            EffectTile(icon: e.icon, label: e.label, selected: clip.bodyEffect == e) {
+                                model.setBodyEffectLive(e)
+                                model.commitLive()
+                            }
+                        }
+                    }
+                }
+            }
+            .transition(.opacity)
+            .id(tab)
+            if clip.hasEffect {
+                LabeledSlider(label: "Strength", valueText: pct(clip.effectStrength), value: clip.effectStrength, range: 0...1,
+                              onChange: model.setEffectStrengthLive, onDone: model.commitLive)
+            }
+            HStack(spacing: 8) {
+                Button("Use on all clips", action: model.effectsOnAllClips).buttonStyle(OutlineButtonStyle())
+            }
+            Hint(tab == .video
+                 ? "Zoom in moves slowly closer. Shake looks like a moving camera."
+                 : "ProEdit finds the person in each frame. Background blur keeps them sharp; Color pop keeps them in color.")
+        }
+    }
+}
+
+private struct EffectTile: View {
+    let icon: String
+    let label: String
+    let selected: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 24))
+                    .frame(width: 64, height: 56)
+                    .background(selected ? Pro.yellow.opacity(0.18) : Pro.panelRaised, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? Pro.yellow : .clear, lineWidth: 2.5))
+                Text(label).font(.system(size: 12, weight: selected ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: selected)
     }
 }
 

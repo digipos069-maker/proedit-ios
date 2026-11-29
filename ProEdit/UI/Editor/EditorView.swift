@@ -28,6 +28,8 @@ struct EditorView: View {
             }
         }
         .background(Pro.black.ignoresSafeArea())
+        // Panels slide up and down; the preview above grows and shrinks with them.
+        .animation(.spring(response: 0.34, dampingFraction: 0.88), value: panelKey)
         .overlay(alignment: .bottom) {
             if let m = model.message { MessageBanner(text: m).padding(.bottom, 90) }
         }
@@ -63,16 +65,6 @@ struct EditorView: View {
             .accessibilityLabel("Back")
             Text(model.project?.name ?? "").font(.system(size: 17, weight: .semibold)).lineLimit(1)
             Spacer()
-            Button(action: model.undo) {
-                Image(systemName: "arrow.uturn.backward").font(.system(size: 18)).frame(width: 44, height: 48)
-            }
-            .disabled(!model.undoEnabled)
-            .accessibilityLabel("Undo")
-            Button(action: model.redo) {
-                Image(systemName: "arrow.uturn.forward").font(.system(size: 18)).frame(width: 44, height: 48)
-            }
-            .disabled(!(model.canRedo && model.trim == nil))
-            .accessibilityLabel("Redo")
             Button("Export") {
                 model.flush()
                 model.pause()
@@ -119,6 +111,16 @@ struct EditorView: View {
         }
 
         bottom(project)
+            .id(panelKey)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Changes when a different panel (or tool row) shows, so it slides in and out.
+    private var panelKey: String {
+        switch model.panel {
+        case .none: return model.selectedClipId == nil ? "tools" : "clipTools"
+        default: return "\(model.panel)"
+        }
     }
 
     private func playRow(_ project: Project) -> some View {
@@ -127,20 +129,35 @@ struct EditorView: View {
             if model.recording { return "Recording \(formatPrecise(model.playheadMs - model.recordStartMs))" }
             return "\(formatDuration(model.playheadMs)) / \(formatDuration(project.durationMs))"
         }()
+        // Time on the left, play/pause in the middle, undo and redo on the right (near the thumb).
         return ZStack {
-            HStack {
+            HStack(spacing: 0) {
                 Text(text).font(.system(size: 16, weight: .semibold)).monospacedDigit()
                 Spacer()
+                Button(action: model.undo) {
+                    Image(systemName: "arrow.uturn.backward").font(.system(size: 18)).frame(width: 44, height: 44)
+                }
+                .disabled(!model.undoEnabled)
+                .accessibilityLabel("Undo")
+                Button(action: model.redo) {
+                    Image(systemName: "arrow.uturn.forward").font(.system(size: 18)).frame(width: 44, height: 44)
+                }
+                .disabled(!(model.canRedo && model.trim == nil))
+                .accessibilityLabel("Redo")
             }
             Button(action: model.togglePlay) {
                 Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 24)).foregroundStyle(.black)
-                    .frame(width: 52, height: 52).background(Color.white, in: Circle())
+                    .font(.system(size: 26))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 2)
     }
 
     // MARK: Bottom: a panel, the clip tools, or the main tools
@@ -159,6 +176,8 @@ struct EditorView: View {
             if let clip { FiltersPanel(clip: clip, model: model) }
         case .adjust:
             if let clip { AdjustPanel(clip: clip, model: model) }
+        case .effects:
+            if let clip { EffectsPanel(clip: clip, model: model) }
         case .transition:
             TransitionPanel(model: model)
         case .canvas:
@@ -198,6 +217,7 @@ struct EditorView: View {
                     }
                     ToolButton(icon: "sparkles", label: "Filters") { model.openPanel(.filters) }
                     ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.openPanel(.adjust) }
+                    ToolButton(icon: "wand.and.stars", label: "Effects") { model.openPanel(.effects) }
                     ToolButton(icon: "arrow.left.arrow.right", label: "Transition") { model.openPanel(.transition) }
                     ToolButton(icon: "rotate.right", label: "Rotate", action: model.rotateSelected)
                     ToolButton(icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", label: "Flip", action: model.flipSelected)
@@ -212,6 +232,7 @@ struct EditorView: View {
                     ToolButton(icon: "music.note", label: "Music") { model.pause(); pickingMusic = true }
                     ToolButton(icon: "mic", label: "Voiceover") { model.openPanel(.record) }
                     ToolButton(icon: "sparkles", label: "Filters") { model.openPanel(.filters) }
+                    ToolButton(icon: "wand.and.stars", label: "Effects") { model.openPanel(.effects) }
                     ToolButton(icon: "aspectratio", label: "Canvas") { model.openPanel(.canvas) }
                     ToolButton(icon: "scissors", label: "Split", action: model.splitAtPlayhead)
                 }

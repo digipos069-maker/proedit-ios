@@ -12,6 +12,15 @@ struct ExportView: View {
     @State private var shareAfterSave = false
     @State private var shareURL: URL?
 
+    private var phaseKind: Int {
+        switch exporter.phase {
+        case .idle: return 0
+        case .running: return 1
+        case .done: return 2
+        case .failed: return 3
+        }
+    }
+
     private var settings: ExportSettings { ExportSettings(shortSide: shortSide, fps: fps) }
 
     var body: some View {
@@ -25,14 +34,19 @@ struct ExportView: View {
             }
             .frame(height: 60)
 
-            switch exporter.phase {
-            case .running(let progress, let left, let step):
-                running(progress, left, step)
-            case .done(let url):
-                done(url)
-            case .idle, .failed:
-                options
+            ZStack(alignment: .top) {
+                switch exporter.phase {
+                case .running(let progress, let left, let step):
+                    running(progress, left, step).transition(.opacity)
+                case .done(let url):
+                    done(url).transition(.opacity.combined(with: .scale(scale: 0.96)))
+                case .idle, .failed:
+                    options.transition(.opacity)
+                }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            // Each step fades into the next.
+            .animation(.easeInOut(duration: 0.3), value: phaseKind)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 20)

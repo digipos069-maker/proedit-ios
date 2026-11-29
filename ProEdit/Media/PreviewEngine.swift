@@ -183,6 +183,9 @@ final class PreviewEngine {
             s.clips[i].color = ColorSettings()
             s.clips[i].flipH = false
             s.clips[i].transitionIn = .none
+            s.clips[i].videoEffect = .none
+            s.clips[i].bodyEffect = .none
+            s.clips[i].effectStrength = 0
             // Rotation matters only when it changes the shape of an "Original" canvas.
             if !(i == 0 && p.canvas == .original) { s.clips[i].rotation = 0 }
         }

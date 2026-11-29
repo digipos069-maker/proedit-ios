@@ -20,9 +20,9 @@ enum Selection: Equatable {
 
 /// The tool panel open under the preview. Each one: live preview, choices, one slider, Done.
 enum Panel: Equatable {
-    case none, trim, speed, volume, filters, adjust, transition, canvas, text, stickers, audio, record
+    case none, trim, speed, volume, filters, adjust, effects, transition, canvas, text, stickers, audio, record
 
-    static let clipPanels: Set<Panel> = [.trim, .speed, .volume, .filters, .adjust, .transition]
+    static let clipPanels: Set<Panel> = [.trim, .speed, .volume, .filters, .adjust, .effects, .transition]
     static let selectionPanels: Set<Panel> = clipPanels.union([.text, .audio])
 }
 
@@ -259,6 +259,22 @@ final class EditorModel: ObservableObject {
         guard let clip = selectedClip, let p = project else { return }
         commitProject(p.updateAllClips { $0.color = clip.color })
         say("Look used on all clips.")
+    }
+
+    // MARK: Effects
+
+    func setVideoEffectLive(_ e: VideoEffectId) { liveClip { $0.videoEffect = e } }
+    func setBodyEffectLive(_ e: BodyEffectId) { liveClip { $0.bodyEffect = e } }
+    func setEffectStrengthLive(_ v: Float) { liveClip { $0.effectStrength = v.clamped(0, 1) } }
+
+    func effectsOnAllClips() {
+        guard let clip = selectedClip, let p = project else { return }
+        commitProject(p.updateAllClips {
+            $0.videoEffect = clip.videoEffect
+            $0.bodyEffect = clip.bodyEffect
+            $0.effectStrength = clip.effectStrength
+        })
+        say("Effects used on all clips.")
     }
 
     /// The cut a transition belongs to: after the selected clip (or before it, for the last clip).
