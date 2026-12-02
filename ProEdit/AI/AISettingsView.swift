@@ -5,6 +5,8 @@ import UIKit
 struct AISettingsView: View {
     var onClose: (() -> Void)?
 
+    @State private var engine: AIEngine = AISettings.engine
+    @State private var captions = AISettings.captionsFromSpeech
     @State private var provider: AIProviderKind = AISettings.provider
     @State private var key = ""
     @State private var hasKey = false
@@ -32,8 +34,34 @@ struct AISettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Connect the AI you already use. ProEdit sends a few frames of your clips to it and it plans the edit for you. Your key stays on this phone in the Keychain, and the AI company bills your own account (usually a few cents per auto edit).")
-                        .font(.system(size: 13)).foregroundStyle(Pro.dim)
+                    section("Who plans the auto edit") {
+                        ChoiceRow {
+                            ForEach(AIEngine.allCases) { e in
+                                Choice(label: e.label, selected: e == engine) {
+                                    engine = e
+                                    AISettings.engine = e
+                                }
+                            }
+                        }
+                        Text(engine == .proedit
+                             ? (ProEditCloud.isConfigured
+                                ? "ProEdit AI is built in. No key needed. Your phone checks your clips first and only small frames and the shot list are sent."
+                                : "ProEdit AI isn't switched on in this version yet. Choose \"My own AI key\" for now.")
+                             : "Advanced: use your own Gemini, OpenAI or Claude account. Your key stays on this phone in the Keychain, and that company bills your account (usually a few cents per auto edit).")
+                            .font(.system(size: 13)).foregroundStyle(Pro.dim)
+                    }
+
+                    Toggle(isOn: $captions) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Captions from speech").font(.system(size: 14, weight: .semibold)).foregroundStyle(Pro.homeText)
+                            Text("Turns what people say into animated captions, using Apple speech recognition (on the phone when it can).")
+                                .font(.system(size: 12)).foregroundStyle(Pro.dim)
+                        }
+                    }
+                    .tint(Pro.green)
+                    .onChange(of: captions) { AISettings.captionsFromSpeech = $0 }
+
+                    if engine == .ownKey {
 
                     section("AI") {
                         ChoiceRow {
@@ -123,6 +151,7 @@ struct AISettingsView: View {
                         Label(status.text, systemImage: status.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .font(.system(size: 14))
                             .foregroundStyle(status.ok ? Pro.green : Pro.coral)
+                    }
                     }
                 }
                 .padding(.horizontal, 14)

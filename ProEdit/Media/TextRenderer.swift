@@ -44,17 +44,27 @@ enum TextRenderer {
         }
     }
 
-    /// All items drawn on one transparent frame (used by export).
-    static func renderFrame(_ items: [TextItem], size: CGSize) -> CGImage? {
+    /// All items drawn on one transparent frame (used by export). `atMs` plays caption animations.
+    static func renderFrame(_ items: [TextItem], size: CGSize, atMs: Int64? = nil) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
         return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             for item in items {
                 guard let layout = Layout(item: item, frame: size) else { continue }
-                let origin = CGPoint(x: CGFloat(item.x) * size.width - layout.imageSize.width / 2,
-                                     y: CGFloat(item.y) * size.height - layout.imageSize.height / 2)
-                layout.draw(in: ctx.cgContext, origin: origin)
+                let anim = atMs.map { item.animationState(atMs: $0) } ?? (1, 1, 0)
+                if anim.alpha <= 0.01 { continue }
+                let cx = CGFloat(item.x) * size.width
+                let cy = CGFloat(item.y) * size.height - CGFloat(anim.rise) * size.height
+                let cg = ctx.cgContext
+                cg.saveGState()
+                cg.setAlpha(CGFloat(anim.alpha))
+                cg.beginTransparencyLayer(auxiliaryInfo: nil)
+                cg.translateBy(x: cx, y: cy)
+                cg.scaleBy(x: CGFloat(anim.scale), y: CGFloat(anim.scale))
+                layout.draw(in: cg, origin: CGPoint(x: -layout.imageSize.width / 2, y: -layout.imageSize.height / 2))
+                cg.endTransparencyLayer()
+                cg.restoreGState()
             }
         }.cgImage
     }

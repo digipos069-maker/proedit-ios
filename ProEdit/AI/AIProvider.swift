@@ -94,6 +94,8 @@ enum AIError: LocalizedError {
     case empty
     case network(String)
     case badPlan(String)
+    /// A plain message for the user.
+    case info(String)
 
     var errorDescription: String? {
         switch self {
@@ -105,6 +107,7 @@ enum AIError: LocalizedError {
         case .empty: return "The AI sent back an empty answer. Try again."
         case .network(let text): return "Could not reach the AI. \(text)"
         case .badPlan(let text): return "The AI's edit plan could not be used. \(text)"
+        case .info(let text): return text
         }
     }
 }

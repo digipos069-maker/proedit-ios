@@ -696,10 +696,6 @@ final class EditorModel: ObservableObject {
 
     func runAutoEdit(_ request: String) {
         guard !autoEditing, let current = project, !current.clips.isEmpty else { return }
-        guard let client = AISettings.currentClient() else {
-            say(AIError.noKey.errorDescription ?? "Add your AI key first.")
-            return
-        }
         commitLive()
         preview.pause()
         let base = canRegenerate ? (autoEditBase ?? current) : current
@@ -708,7 +704,7 @@ final class EditorModel: ObservableObject {
         autoEditStatus = "Getting ready..."
         autoEditTask = Task { [weak self] in
             do {
-                let result = try await AutoEditor.run(base: base, request: request, client: client) { text in
+                let result = try await AutoEditor.run(base: base, request: request) { text in
                     self?.autoEditStatus = text
                 }
                 guard let self, !Task.isCancelled else { return }

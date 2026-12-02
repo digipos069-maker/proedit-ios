@@ -50,6 +50,8 @@
 		08E687A432F795163541C8A1 /* AutoEditPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B380B5CD6BD701C8C0BF37B /* AutoEditPanel.swift */; };
 		CB6478814D328EF826AD5223 /* AutoEditPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9233C6DA97E838136BF97EAE /* AutoEditPlan.swift */; };
 		5F7A88FDD0DF55AFCFE767F9 /* AutoEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F502881FA055A6D2C03B6D83 /* AutoEditor.swift */; };
+		C039FEDEA412CBFAF2096449 /* ClipAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3023005EA1F5ACBC22964A8D /* ClipAnalyzer.swift */; };
+		F1F211A0FDC6A0D0AC96B54E /* ProEditCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382FC3727F150ECB4B24F492 /* ProEditCloud.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -111,6 +113,8 @@
 		6B380B5CD6BD701C8C0BF37B /* AutoEditPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoEditPanel.swift; sourceTree = "<group>"; };
 		9233C6DA97E838136BF97EAE /* AutoEditPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoEditPlan.swift; sourceTree = "<group>"; };
 		F502881FA055A6D2C03B6D83 /* AutoEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoEditor.swift; sourceTree = "<group>"; };
+		3023005EA1F5ACBC22964A8D /* ClipAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipAnalyzer.swift; sourceTree = "<group>"; };
+		382FC3727F150ECB4B24F492 /* ProEditCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProEditCloud.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -136,6 +140,8 @@
 				6B380B5CD6BD701C8C0BF37B /* AutoEditPanel.swift */,
 				9233C6DA97E838136BF97EAE /* AutoEditPlan.swift */,
 				F502881FA055A6D2C03B6D83 /* AutoEditor.swift */,
+				382FC3727F150ECB4B24F492 /* ProEditCloud.swift */,
+				3023005EA1F5ACBC22964A8D /* ClipAnalyzer.swift */,
 			);
 			path = AI;
 			sourceTree = "<group>";
@@ -408,6 +414,8 @@
 				08E687A432F795163541C8A1 /* AutoEditPanel.swift in Sources */,
 				CB6478814D328EF826AD5223 /* AutoEditPlan.swift in Sources */,
 				5F7A88FDD0DF55AFCFE767F9 /* AutoEditor.swift in Sources */,
+				F1F211A0FDC6A0D0AC96B54E /* ProEditCloud.swift in Sources */,
+				C039FEDEA412CBFAF2096449 /* ClipAnalyzer.swift in Sources */,
 				F28A4581B3B6C3D4FD465E70 /* CompositionBuilder.swift in Sources */,
 				9AE96C4878FFE75856158270 /* Compositor.swift in Sources */,
 				F8EFEF1C1615D4EA7DE78E23 /* MediaLibrary.swift in Sources */,
@@ -480,6 +488,7 @@
 				INFOPLIST_FILE = ProEdit/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ProEdit;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "ProEdit records your voice for voiceovers.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "ProEdit turns what people say in your clips into captions.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "ProEdit saves your finished videos to Photos.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "ProEdit shows your videos and photos so you can pick clips.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -516,6 +525,7 @@
 				INFOPLIST_FILE = ProEdit/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ProEdit;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "ProEdit records your voice for voiceovers.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "ProEdit turns what people say in your clips into captions.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "ProEdit saves your finished videos to Photos.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "ProEdit shows your videos and photos so you can pick clips.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

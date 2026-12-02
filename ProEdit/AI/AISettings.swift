@@ -36,8 +36,32 @@ enum AIKeychain {
     }
 }
 
+/// Who plans the auto edit.
+enum AIEngine: String, CaseIterable, Identifiable {
+    /// ProEdit's own AI service: no key, nothing to set up for the user.
+    case proedit
+    /// Advanced: the user's own Gemini, OpenAI or Claude key.
+    case ownKey
+
+    var id: String { rawValue }
+    var label: String { self == .proedit ? "ProEdit AI" : "My own AI key" }
+}
+
 /// Which AI the user chose and which model of it. Not secret, so it lives in UserDefaults.
 enum AISettings {
+    private static let engineKey = "ai.engine"
+
+    static var engine: AIEngine {
+        get { UserDefaults.standard.string(forKey: engineKey).flatMap(AIEngine.init(rawValue:)) ?? .proedit }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: engineKey) }
+    }
+
+    /// Turn speech in the clips into animated captions (needs the Speech permission).
+    static var captionsFromSpeech: Bool {
+        get { UserDefaults.standard.object(forKey: "ai.captions") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "ai.captions") }
+    }
+
     private static let providerKey = "ai.provider"
     private static func modelKey(_ p: AIProviderKind) -> String { "ai.model.\(p.rawValue)" }
 
@@ -63,4 +87,11 @@ enum AISettings {
     }
 
     static var isReady: Bool { AIKeychain.key(for: provider) != nil }
+
+    /// Ready to auto edit with the chosen engine.
+    static var engineReady: Bool { engine == .proedit ? ProEditCloud.isConfigured : isReady }
+
+    static var engineLine: String {
+        engine == .proedit ? "ProEdit AI" : "\(provider.shortLabel) · \(model(for: provider))"
+    }
 }

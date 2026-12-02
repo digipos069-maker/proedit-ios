@@ -52,6 +52,8 @@ struct PreviewStage: View {
     let aspect: CGFloat
     let texts: [TextItem]
     let selectedTextId: String?
+    /// Timeline time, so captions animate in the preview the same way export draws them.
+    var timeMs: Int64 = 0
     var onPlayerViewReady: ((PlayerUIView) -> Void)? = nil
     let onTextTap: (String) -> Void
     let onTextDoubleTap: (String) -> Void
@@ -64,7 +66,7 @@ struct PreviewStage: View {
             ZStack {
                 PlayerLayerView(player: player, onViewReady: onPlayerViewReady)
                 ForEach(texts) { t in
-                    PositionedText(item: t, frame: size, selected: t.id == selectedTextId,
+                    PositionedText(item: t, frame: size, selected: t.id == selectedTextId, timeMs: timeMs,
                                    onTap: onTextTap, onDoubleTap: onTextDoubleTap, onMove: onTextMove, onMoveEnd: onTextMoveEnd)
                 }
             }
@@ -85,6 +87,7 @@ private struct PositionedText: View {
     let item: TextItem
     let frame: CGSize
     let selected: Bool
+    var timeMs: Int64 = 0
     let onTap: (String) -> Void
     let onDoubleTap: (String) -> Void
     let onMove: (String, Float, Float, Float) -> Void
@@ -108,6 +111,8 @@ private struct PositionedText: View {
     var body: some View {
         if let img = TextRenderer.image(for: item, frame: frame, scale: displayScale) {
             let pos = livePosition
+            // The selected title stays still so it is easy to grab.
+            let anim = (selected || active) ? (alpha: Float(1), scale: Float(1), rise: Float(0)) : item.animationState(atMs: timeMs)
             Image(uiImage: img)
                 .overlay {
                     if selected {
@@ -115,7 +120,9 @@ private struct PositionedText: View {
                             .padding(img.size.height * 0.12)
                     }
                 }
-                .scaleEffect(pinch)
+                .scaleEffect(pinch * CGFloat(anim.scale))
+                .opacity(Double(anim.alpha))
+                .offset(y: -CGFloat(anim.rise) * frame.height)
                 .contentShape(Rectangle())
                 .gesture(dragGesture.simultaneously(with: pinchGesture))
                 // Double tap opens the Text tool; one tap only selects.

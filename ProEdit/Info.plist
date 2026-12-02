@@ -11,5 +11,11 @@
 		<string>NotoSansKhmer-Regular.ttf</string>
 		<string>NotoSansKhmer-Bold.ttf</string>
 	</array>
+	<!-- ProEdit AI server (server/proedit-ai). Put your Worker address here after deploying it. -->
+	<key>ProEditAIURL</key>
+	<string>https://YOUR-WORKER.workers.dev</string>
+	<!-- Must match APP_KEY in the server's secrets. -->
+	<key>ProEditAIAppKey</key>
+	<string>change-me</string>
 </dict>
 </plist>

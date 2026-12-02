@@ -1,0 +1,26 @@
+name = "proedit-ai"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Counts auto edits per phone, per network address and in total, per day.
+# Create it with:  npx wrangler kv namespace create LIMITS   and paste the id below.
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "PASTE-YOUR-KV-ID-HERE"
+
+[vars]
+GEMINI_MODEL = "gemini-flash-latest"
+# Free auto edits per phone per day.
+FREE_DAILY_LIMIT = "10"
+# Per network address per day (stops one person from making many fake phones).
+IP_DAILY_LIMIT = "40"
+# All users together per day: a safety cap on your Gemini bill.
+GLOBAL_DAILY_LIMIT = "3000"
+# Later: a paid "Pro" plan on Claude. Keep "false" until purchases are checked on the server.
+PRO_ENABLED = "false"
+CLAUDE_MODEL = "claude-opus-5-5"
+
+# Secrets (never in this file). Set them with:
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put APP_KEY
+#   npx wrangler secret put ANTHROPIC_API_KEY   (only for the later Pro plan)

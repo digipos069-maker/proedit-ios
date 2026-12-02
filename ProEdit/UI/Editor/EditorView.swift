@@ -90,6 +90,7 @@ struct EditorView: View {
                          aspect: project.canvasAspect(),
                          texts: trim != nil ? [] : project.texts(at: model.playheadMs),
                          selectedTextId: model.selectedText?.id,
+                         timeMs: model.playheadMs,
                          onPlayerViewReady: { model.preview.playerView = $0 },
                          onTextTap: { model.select(.text($0)) },
                          onTextDoubleTap: { model.openText($0) },

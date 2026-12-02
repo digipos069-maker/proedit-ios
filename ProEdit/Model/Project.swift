@@ -187,6 +187,20 @@ enum TextStyleId: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// How a title comes in and goes out (used by auto edit captions; same in preview and export).
+enum TextAnimation: String, Codable, CaseIterable, Identifiable {
+    case none, fade, pop, slideUp
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .none: return "None"
+        case .fade: return "Fade"
+        case .pop: return "Pop"
+        case .slideUp: return "Slide up"
+        }
+    }
+}
+
 /// A title, caption or sticker on top of the video, placed on the timeline.
 struct TextItem: Codable, Equatable, Identifiable {
     var id: String = newId()
@@ -202,8 +216,33 @@ struct TextItem: Codable, Equatable, Identifiable {
     /// 0xAARRGGBB, like Android.
     var colorArgb: UInt32 = 0xFFFF_FFFF
     var isSticker: Bool = false
+    var animation: TextAnimation = .none
 
     var endMs: Int64 { startMs + durationMs }
+
+    /// Look of the animation at a moment on the timeline: see-through amount, size and a small
+    /// move up (part of the frame height). Coming in takes 250 ms, going out 180 ms.
+    func animationState(atMs ms: Int64) -> (alpha: Float, scale: Float, rise: Float) {
+        if animation == .none { return (1, 1, 0) }
+        let inMs: Float = 250, outMs: Float = 180
+        let t = Float(ms - startMs), left = Float(endMs - ms)
+        let a = min(1, max(0, t / inMs))
+        let ease = 1 - (1 - a) * (1 - a) * (1 - a) // ease out
+        let out = min(1, max(0, left / outMs))
+        switch animation {
+        case .none: return (1, 1, 0)
+        case .fade: return (ease * out, 1, 0)
+        case .pop:
+            // Starts small, grows a little past full size, then settles.
+            let scale = 1 + 0.12 * sin(a * Float.pi) - 0.35 * (1 - ease)
+            return (min(1, a * 2) * out, scale, 0)
+        case .slideUp: return (ease * out, 1, (1 - ease) * 0.04)
+        }
+    }
+
+    func isAnimating(atMs ms: Int64) -> Bool {
+        animation != .none && (ms - startMs < 260 || endMs - ms < 190)
+    }
 }
 
 enum AudioKind: String, Codable { case music, voice }
@@ -414,6 +453,7 @@ extension TextItem {
         style = c.value(.style, .shadow)
         colorArgb = c.value(.colorArgb, 0xFFFF_FFFF)
         isSticker = c.value(.isSticker, false)
+        animation = c.value(.animation, TextAnimation.none)
     }
 }
 

@@ -251,7 +251,8 @@ private struct MeTab: View {
     private var aiLine: String {
         _ = aiRefresh
         let p = AISettings.provider
-        return AISettings.isReady ? "Connected: \(p.shortLabel) · \(AISettings.model(for: p))" : "Connect Gemini, ChatGPT or Claude for auto edit"
+        if AISettings.engine == .proedit { return ProEditCloud.isConfigured ? "Auto edit with ProEdit AI" : "ProEdit AI is not set up yet" }
+        return AISettings.isReady ? "Own key: \(p.shortLabel) · \(AISettings.model(for: p))" : "Add your Gemini, ChatGPT or Claude key"
     }
 
     private var version: String {

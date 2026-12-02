@@ -6,14 +6,10 @@ struct AutoEditPanel: View {
     @ObservedObject var model: EditorModel
     @State private var preset: AutoEditPreset? = .highlight
     @State private var request = ""
-    @State private var ready = AISettings.isReady
+    @State private var ready = AISettings.engineReady
+    @State private var engineLine = AISettings.engineLine
     @State private var showSettings = false
     @FocusState private var typing: Bool
-
-    private var providerLine: String {
-        let p = AISettings.provider
-        return "\(p.shortLabel) · \(AISettings.model(for: p))"
-    }
 
     /// What is sent: the typed words, or the preset, or both.
     private var fullRequest: String {
@@ -31,7 +27,7 @@ struct AutoEditPanel: View {
             HeaderTab(label: "Auto edit", selected: true) {}
             if ready {
                 Button { showSettings = true } label: {
-                    Label(providerLine, systemImage: "sparkles")
+                    Label(engineLine, systemImage: "sparkles")
                         .font(.system(size: 12))
                         .foregroundStyle(Pro.dim)
                         .lineLimit(1)
@@ -40,9 +36,11 @@ struct AutoEditPanel: View {
             }
         }) {
             if !ready {
-                Text("Connect your own AI (Gemini, ChatGPT or Claude) and it will cut your clips into a finished video for you.")
+                Text(AISettings.engine == .proedit
+                     ? "ProEdit AI isn't switched on in this version yet. You can use your own Gemini, ChatGPT or Claude key instead."
+                     : "Add your own AI key (Gemini, ChatGPT or Claude) and it will cut your clips into a finished video for you.")
                     .font(.system(size: 14)).foregroundStyle(.white)
-                Button("Connect your AI") { showSettings = true }
+                Button(AISettings.engine == .proedit ? "Use my own AI key" : "Add your AI key") { showSettings = true }
                     .buttonStyle(.pro(.primary, size: .medium, fill: true))
             } else if model.autoEditing {
                 HStack(spacing: 10) {
@@ -81,11 +79,16 @@ struct AutoEditPanel: View {
                 .disabled(model.project?.clips.isEmpty != false)
                 Text(model.canRegenerate
                      ? "Regenerate starts again from your original clips. Undo goes back too."
-                     : "Uses your own \(AISettings.provider.shortLabel) key. Frames of your clips are sent to it.")
+                     : "Your phone checks every shot first, then the AI plans the edit. Add music first for cuts on the beat.")
+                    .font(.system(size: 12)).foregroundStyle(Pro.dim)
+                Button("Advanced: AI settings") { showSettings = true }
                     .font(.system(size: 12)).foregroundStyle(Pro.dim)
             }
         }
-        .sheet(isPresented: $showSettings, onDismiss: { ready = AISettings.isReady }) {
+        .sheet(isPresented: $showSettings, onDismiss: {
+            ready = AISettings.engineReady
+            engineLine = AISettings.engineLine
+        }) {
             AISettingsView(onClose: { showSettings = false })
                 .preferredColorScheme(.dark)
         }

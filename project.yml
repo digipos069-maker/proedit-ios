@@ -45,6 +45,9 @@ targets:
         NSPhotoLibraryUsageDescription: ProEdit shows your videos and photos so you can pick clips.
         NSPhotoLibraryAddUsageDescription: ProEdit saves your finished videos to Photos.
         NSMicrophoneUsageDescription: ProEdit records your voice for voiceovers.
+        NSSpeechRecognitionUsageDescription: ProEdit turns what people say in your clips into captions.
+        ProEditAIURL: https://YOUR-WORKER.workers.dev
+        ProEditAIAppKey: change-me
         PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true
   ProEditTests:
     type: bundle.unit-test

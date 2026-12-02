@@ -34,11 +34,14 @@ final class RenderContext: @unchecked Sendable {
     func textOverlay(project: Project, atMs ms: Int64) -> CIImage? {
         let items = project.texts(at: ms)
         if items.isEmpty { return nil }
-        let key = items.map { "\($0.id)|\($0.text)|\($0.x)|\($0.y)|\($0.size)|\($0.style.rawValue)|\($0.colorArgb)" }.joined(separator: ";")
+        // While a caption animates, each frame looks different, so the time is part of the key.
+        let animating = items.contains { $0.isAnimating(atMs: ms) }
+        let key = items.map { "\($0.id)|\($0.text)|\($0.x)|\($0.y)|\($0.size)|\($0.style.rawValue)|\($0.colorArgb)|\($0.animation.rawValue)" }.joined(separator: ";")
+            + (animating ? "@\(ms)" : "")
         lock.lock()
         if key == textKey, let img = textImage { lock.unlock(); return img }
         lock.unlock()
-        guard let cg = TextRenderer.renderFrame(items, size: renderSize) else { return nil }
+        guard let cg = TextRenderer.renderFrame(items, size: renderSize, atMs: ms) else { return nil }
         let img = CIImage(cgImage: cg)
         lock.lock(); textKey = key; textImage = img; lock.unlock()
         return img

@@ -38,6 +38,14 @@ struct TextPanel: View {
                         }
                     }
                 }
+                ChoiceRow {
+                    ForEach(TextAnimation.allCases) { a in
+                        Choice(label: a == .none ? "No animation" : a.label, selected: a == item.animation) {
+                            model.updateTextLive { $0.animation = a }
+                            model.commitLive()
+                        }
+                    }
+                }
                 HStack(spacing: 10) {
                     ForEach(textColors, id: \.self) { c in
                         Button {
