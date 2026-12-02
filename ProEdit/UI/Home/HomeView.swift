@@ -245,6 +245,14 @@ private struct ProjectCard: View {
 private struct MeTab: View {
     @ObservedObject var model: HomeModel
     @State private var message: String?
+    @State private var showAI = false
+    @State private var aiRefresh = 0
+
+    private var aiLine: String {
+        _ = aiRefresh
+        let p = AISettings.provider
+        return AISettings.isReady ? "Connected: \(p.shortLabel) · \(AISettings.model(for: p))" : "Connect Gemini, ChatGPT or Claude for auto edit"
+    }
 
     private var version: String {
         (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
@@ -262,6 +270,21 @@ private struct MeTab: View {
                 }
             }
             .padding(.top, 16)
+            Button { showAI = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles").font(.system(size: 18)).foregroundStyle(Pro.yellow)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("AI Assistant").font(.system(size: 15, weight: .semibold)).foregroundStyle(Pro.homeText)
+                        Text(aiLine).font(.system(size: 12)).foregroundStyle(Pro.dim).lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(Pro.dim)
+                }
+                .padding(12)
+                .background(Pro.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 18)
             Button("Clear thumbnail cache") {
                 let bytes = model.clearThumbnailCache()
                 message = "Thumbnail cache cleared (\(bytes / 1024) KB)."
@@ -275,5 +298,9 @@ private struct MeTab: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
+        .sheet(isPresented: $showAI, onDismiss: { aiRefresh += 1 }) {
+            AISettingsView(onClose: { showAI = false })
+                .preferredColorScheme(.dark)
+        }
     }
 }

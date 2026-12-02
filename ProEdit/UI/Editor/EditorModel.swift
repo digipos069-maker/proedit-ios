@@ -20,7 +20,7 @@ enum Selection: Equatable {
 
 /// The tool panel open under the preview. Each one: live preview, choices, one slider, Done.
 enum Panel: Equatable {
-    case none, trim, speed, volume, filters, adjust, effects, transition, canvas, text, stickers, audio, record
+    case none, trim, speed, volume, filters, adjust, effects, transition, canvas, text, stickers, audio, record, autoEdit
 
     static let clipPanels: Set<Panel> = [.trim, .speed, .volume, .filters, .adjust, .effects, .transition]
     static let selectionPanels: Set<Panel> = clipPanels.union([.text, .audio])
@@ -679,6 +679,59 @@ final class EditorModel: ObservableObject {
     func close() {
         leave()
         preview.release()
+    }
+
+    // MARK: Auto edit (Bring your own AI)
+
+    @Published private(set) var autoEditing = false
+    @Published private(set) var autoEditStatus: String?
+    @Published private(set) var autoEditSummary: String?
+    /// The project before the last auto edit, so Regenerate starts again from the user's own clips.
+    private var autoEditBase: Project?
+    /// What the last auto edit made. Regenerate is offered while the project still matches it.
+    private var autoEditResult: Project?
+    private var autoEditTask: Task<Void, Never>?
+
+    var canRegenerate: Bool { autoEditResult != nil && autoEditResult == project }
+
+    func runAutoEdit(_ request: String) {
+        guard !autoEditing, let current = project, !current.clips.isEmpty else { return }
+        guard let client = AISettings.currentClient() else {
+            say(AIError.noKey.errorDescription ?? "Add your AI key first.")
+            return
+        }
+        commitLive()
+        preview.pause()
+        let base = canRegenerate ? (autoEditBase ?? current) : current
+        autoEditing = true
+        autoEditSummary = nil
+        autoEditStatus = "Getting ready..."
+        autoEditTask = Task { [weak self] in
+            do {
+                let result = try await AutoEditor.run(base: base, request: request, client: client) { text in
+                    self?.autoEditStatus = text
+                }
+                guard let self, !Task.isCancelled else { return }
+                self.autoEditBase = base
+                self.playheadMs = 0
+                self.commit(EditResult(project: result.project, selectClipId: nil))
+                self.autoEditResult = self.project
+                self.autoEditSummary = result.summary
+                self.say("Auto edit done. Tap Undo to go back.")
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.say(error.localizedDescription)
+            }
+            self?.autoEditing = false
+            self?.autoEditStatus = nil
+        }
+    }
+
+    func cancelAutoEdit() {
+        autoEditTask?.cancel()
+        autoEditTask = nil
+        autoEditing = false
+        autoEditStatus = nil
     }
 
     // MARK: Internals

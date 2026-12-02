@@ -261,6 +261,43 @@ enum BodyEffects {
             background = image.clampedToExtent().applyingGaussianBlur(sigma: Double(radius)).cropped(to: e)
         case .colorPop:
             background = image.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1 - s])
+        case .mosaicBg:
+            let scale = max(4, max(e.width, e.height) * 0.03 * s)
+            background = image.clampedToExtent()
+                .applyingFilter("CIPixellate", parameters: [kCIInputScaleKey: scale])
+                .cropped(to: e)
+        case .neonOutline:
+            let strokeRadius = max(2, max(e.width, e.height) * 0.012 * s)
+            let dilated = mask.clampedToExtent()
+                .applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: strokeRadius])
+                .cropped(to: e)
+            let outline = dilated.applyingFilter("CISubtractBlendMode", parameters: [kCIInputBackgroundImageKey: mask])
+            let glow = outline.clampedToExtent().applyingGaussianBlur(sigma: Double(strokeRadius * 0.8)).cropped(to: e)
+            let combinedOutline = glow.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: outline])
+            // Tint the outline cyan-pink neon and additively blend over the frame.
+            let neon = combinedOutline.applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: 0.2, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0.95, y: 0, z: 0, w: 0),
+                "inputBVector": CIVector(x: 1.0, y: 0, z: 0, w: 0),
+                "inputAVector": CIVector(x: min(1.0, s * 1.4), y: 0, z: 0, w: 0),
+            ])
+            return neon.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: image]).cropped(to: e)
+        case .clone:
+            let clear = CIImage(color: .clear).cropped(to: e)
+            let person = image.applyingFilter("CIBlendWithMask", parameters: [
+                kCIInputBackgroundImageKey: clear,
+                kCIInputMaskImageKey: mask,
+            ])
+            let ghost = person.applyingFilter("CIColorMatrix", parameters: [
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.65 * s),
+            ])
+            let shift = e.width * 0.14 * s
+            let left = ghost.transformed(by: CGAffineTransform(translationX: -shift, y: 0))
+            let right = ghost.transformed(by: CGAffineTransform(translationX: shift, y: 0))
+            let withGhosts = left
+                .composited(over: right)
+                .composited(over: image)
+            return person.composited(over: withGhosts).cropped(to: e)
         }
         return image.applyingFilter("CIBlendWithMask", parameters: [
             kCIInputBackgroundImageKey: background,

@@ -77,13 +77,16 @@ enum VideoEffectId: String, Codable, CaseIterable, Identifiable {
 
 /// Looks that follow the person in the video (the person is found in each frame with Vision).
 enum BodyEffectId: String, Codable, CaseIterable, Identifiable {
-    case none, backgroundBlur, colorPop
+    case none, backgroundBlur, colorPop, neonOutline, clone, mosaicBg
     var id: String { rawValue }
     var label: String {
         switch self {
         case .none: return "None"
         case .backgroundBlur: return "Background blur"
         case .colorPop: return "Color pop"
+        case .neonOutline: return "Neon outline"
+        case .clone: return "Clone"
+        case .mosaicBg: return "Mosaic bg"
         }
     }
     var icon: String {
@@ -91,6 +94,9 @@ enum BodyEffectId: String, Codable, CaseIterable, Identifiable {
         case .none: return "circle.slash"
         case .backgroundBlur: return "person.and.background.dotted"
         case .colorPop: return "person.crop.rectangle.fill"
+        case .neonOutline: return "sparkles"
+        case .clone: return "person.2.fill"
+        case .mosaicBg: return "square.grid.3x3.fill"
         }
     }
 }

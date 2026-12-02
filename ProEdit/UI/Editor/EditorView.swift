@@ -214,6 +214,8 @@ struct EditorView: View {
             StickersPanel(model: model)
         case .record:
             RecordPanel(model: model)
+        case .autoEdit:
+            AutoEditPanel(model: model)
         case .text:
             if let t = model.selectedText { TextPanel(item: t, model: model) }
         case .audio:
@@ -249,6 +251,7 @@ struct EditorView: View {
                     ToolButton(icon: "chevron.right", label: "Move right") { model.moveSelected(1) }
                     ToolButton(icon: "trash", label: "Delete", action: model.deleteSelected)
                 } else {
+                    ToolButton(icon: "wand.and.rays", label: "Auto edit") { model.pause(); model.openPanel(.autoEdit) }
                     ToolButton(icon: "plus", label: "Add clips") { model.pause(); addingClips = true }
                     ToolButton(icon: "textformat", label: "Text", action: model.addText)
                     ToolButton(icon: "face.smiling", label: "Stickers") { model.openPanel(.stickers) }

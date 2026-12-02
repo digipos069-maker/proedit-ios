@@ -44,6 +44,12 @@
 		FB65C376E392495A953B825D /* Template.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72C0DE0F9A579AEB7DAFAA15 /* Template.swift */; };
 		FBCA7338D5DF8BD8D1C9BE30 /* TextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D07F52C57E9E5DD44D009E /* TextRenderer.swift */; };
 		FE2091C259A431E03FC1FDC2 /* TextPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD4715191E0D1BF6594F824 /* TextPanel.swift */; };
+		41C8C51522F2ABB17EB71FC8 /* AIProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C698FA81914F133A59960BDC /* AIProvider.swift */; };
+		618CF0A473A81193C687B940 /* AISettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0CE0E304A1F86D91064EFD /* AISettings.swift */; };
+		9F83D69537CFAEDA2351CBC1 /* AISettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A3E15B88FC9E12C71F9822 /* AISettingsView.swift */; };
+		08E687A432F795163541C8A1 /* AutoEditPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B380B5CD6BD701C8C0BF37B /* AutoEditPanel.swift */; };
+		CB6478814D328EF826AD5223 /* AutoEditPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9233C6DA97E838136BF97EAE /* AutoEditPlan.swift */; };
+		5F7A88FDD0DF55AFCFE767F9 /* AutoEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F502881FA055A6D2C03B6D83 /* AutoEditor.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -99,6 +105,12 @@
 		FBD4715191E0D1BF6594F824 /* TextPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextPanel.swift; sourceTree = "<group>"; };
 		FCD9BEF22ADB5E2F094C5B33 /* NotoSansKhmer-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NotoSansKhmer-Regular.ttf"; sourceTree = "<group>"; };
 		FE3C0E17DE622EA7C648D8ED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C698FA81914F133A59960BDC /* AIProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProvider.swift; sourceTree = "<group>"; };
+		9B0CE0E304A1F86D91064EFD /* AISettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISettings.swift; sourceTree = "<group>"; };
+		53A3E15B88FC9E12C71F9822 /* AISettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISettingsView.swift; sourceTree = "<group>"; };
+		6B380B5CD6BD701C8C0BF37B /* AutoEditPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoEditPanel.swift; sourceTree = "<group>"; };
+		9233C6DA97E838136BF97EAE /* AutoEditPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoEditPlan.swift; sourceTree = "<group>"; };
+		F502881FA055A6D2C03B6D83 /* AutoEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoEditor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -115,6 +127,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		81B0471A4504B3062539D8F7 /* AI */ = {
+			isa = PBXGroup;
+			children = (
+				C698FA81914F133A59960BDC /* AIProvider.swift */,
+				9B0CE0E304A1F86D91064EFD /* AISettings.swift */,
+				53A3E15B88FC9E12C71F9822 /* AISettingsView.swift */,
+				6B380B5CD6BD701C8C0BF37B /* AutoEditPanel.swift */,
+				9233C6DA97E838136BF97EAE /* AutoEditPlan.swift */,
+				F502881FA055A6D2C03B6D83 /* AutoEditor.swift */,
+			);
+			path = AI;
+			sourceTree = "<group>";
+		};
 		013C33959A62F4F5D9985EED /* Common */ = {
 			isa = PBXGroup;
 			children = (
@@ -166,6 +191,7 @@
 		4F8729544F61FD91B341DDAC /* ProEdit */ = {
 			isa = PBXGroup;
 			children = (
+				81B0471A4504B3062539D8F7 /* AI */,
 				169360F3F54798508721950F /* App */,
 				0E69749701D8B82515FBA645 /* Assets.xcassets */,
 				6DF0A9CFD2FA9E6303F918D0 /* Data */,
@@ -376,6 +402,12 @@
 			files = (
 				0C65B4F53E974D63CA5AE393 /* ProEditApp.swift in Sources */,
 				1367C2A2ADF1B9A2CF088B55 /* ProjectStore.swift in Sources */,
+				41C8C51522F2ABB17EB71FC8 /* AIProvider.swift in Sources */,
+				618CF0A473A81193C687B940 /* AISettings.swift in Sources */,
+				9F83D69537CFAEDA2351CBC1 /* AISettingsView.swift in Sources */,
+				08E687A432F795163541C8A1 /* AutoEditPanel.swift in Sources */,
+				CB6478814D328EF826AD5223 /* AutoEditPlan.swift in Sources */,
+				5F7A88FDD0DF55AFCFE767F9 /* AutoEditor.swift in Sources */,
 				F28A4581B3B6C3D4FD465E70 /* CompositionBuilder.swift in Sources */,
 				9AE96C4878FFE75856158270 /* Compositor.swift in Sources */,
 				F8EFEF1C1615D4EA7DE78E23 /* MediaLibrary.swift in Sources */,

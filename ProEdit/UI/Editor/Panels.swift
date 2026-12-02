@@ -370,11 +370,13 @@ struct EffectsPanel: View {
                         }
                     }
                 case .body:
-                    HStack(spacing: 10) {
-                        ForEach(BodyEffectId.allCases) { e in
-                            EffectTile(icon: e.icon, label: e.label, selected: clip.bodyEffect == e) {
-                                model.setBodyEffectLive(e)
-                                model.commitLive()
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(BodyEffectId.allCases) { e in
+                                EffectTile(icon: e.icon, label: e.label, selected: clip.bodyEffect == e) {
+                                    model.setBodyEffectLive(e)
+                                    model.commitLive()
+                                }
                             }
                         }
                     }
@@ -391,7 +393,7 @@ struct EffectsPanel: View {
             }
             Hint(tab == .video
                  ? "Zoom in moves slowly closer. Shake looks like a moving camera."
-                 : "ProEdit finds the person in each frame. Background blur keeps them sharp; Color pop keeps them in color.")
+                 : "ProEdit finds the person in each frame for blur, color pop, neon outline, clone, and mosaic background.")
         }
     }
 }
